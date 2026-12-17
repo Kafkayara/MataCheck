@@ -1343,6 +1343,53 @@
 #mata #ruler-size {
   font-variant-numeric: tabular-nums;
 }
+
+#mata .response-log .eye-status {
+  display: inline-block;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: #e4ecdf;
+  color: #214b3c;
+  font-size: 15px;
+  font-weight: 600;
+}
+#mata .response-counts {
+  margin: 14px 0;
+}
+#mata .response-counts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--mc-line);
+}
+#mata .response-counts dd {
+  margin: 0;
+  font-weight: 600;
+}
+#mata .trial-time {
+  display: block;
+  color: var(--mc-body);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#mata #session-coverage {
+  border-left: 4px solid #39705a;
+  padding: 4px 18px;
+  margin: 14px 0;
+  background: #e3eddf;
+}
+#mata #session-coverage p {
+  margin: 10px 0;
+}
+@media print {
+  #mata .response-log li,
+  #mata .response-counts,
+  #mata #session-coverage {
+    break-inside: avoid;
+  }
+}
 </style>
 
 
@@ -1399,6 +1446,7 @@ function createSession() {
     interruptions: [0, 0],
     qualityResets: { display: 0, position: 0, correction: 0 },
     directions: [[], []],
+    trialClock: null,
     distance: null,
     distanceEditing: false,
     correction: 'unrecorded',
@@ -1445,6 +1493,51 @@ function canVisit(n, formState, answers) {
   if (!formState.switched) return false;
   if (n === PageId.LEFT) return true;
   return answers[1].length === 3;
+}
+
+// Times describe browser interaction only. No wall clock, timeout or clinical threshold.
+function resumeTrial(clock, now) {
+  if (clock && clock.startedAt !== null) return clock;
+  return { elapsed: clock ? clock.elapsed : 0, pauses: clock?.pauses ?? 0, startedAt: now };
+}
+
+function activeMilliseconds(clock, now) {
+  if (
+    !clock ||
+    !Number.isFinite(clock.startedAt) ||
+    !Number.isFinite(clock.elapsed) ||
+    !Number.isFinite(now) ||
+    now < clock.startedAt
+  )
+    return null;
+  const elapsed = clock.elapsed + (now - clock.startedAt);
+  return Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
+}
+
+function pauseTrial(clock, now) {
+  if (!clock || clock.startedAt === null) return clock;
+  return { elapsed: activeMilliseconds(clock, now), pauses: clock.pauses + 1, startedAt: null };
+}
+
+function recordResponse(eye, index, direction, answer, clock, now) {
+  const elapsed = activeMilliseconds(clock, now);
+  return {
+    eye,
+    trialNumber: index + 1,
+    direction,
+    answer,
+    activeMs: elapsed === null ? null : Math.round(elapsed),
+    pauses: clock?.pauses ?? 0,
+  };
+}
+
+function describeEye(records) {
+  const unseen = records.filter((record) => record.answer === 'tidak terlihat').length;
+  const directions = records.filter((record) =>
+    ['atas', 'kanan', 'bawah', 'kiri'].includes(record.answer),
+  ).length;
+  const missing = 3 - directions - unseen;
+  return { directions, unseen, missing, complete: missing === 0 };
 }
 
 ;
@@ -1656,7 +1749,7 @@ function demoFits(container) {
   );
 }
 
-function trialLog(eye, answers, formState) {
+function trialLog(records) {
   const responses = {
     atas: 'Atas',
     kanan: 'Kanan',
@@ -1664,9 +1757,11 @@ function trialLog(eye, answers, formState) {
     kiri: 'Kiri',
     'tidak terlihat': 'Tidak terlihat',
   };
-  return answers[eye]
-    .map((answer, index) => {
-      const direction = formState.directions[eye][index];
+  return records
+    .map(({ answer, direction, activeMs, pauses }) => {
+      const duration =
+        Number.isSafeInteger(activeMs) && activeMs >= 0 ? activeMs + ' ms' : 'Tidak tercatat';
+      const pauseLabel = Number.isSafeInteger(pauses) && pauses > 0 ? ' · Jeda ' + pauses + ' kali' : '';
       const symbol =
         Number.isInteger(direction) && direction >= 0 && direction < 4
           ? E_DIRECTIONS[direction]
@@ -1677,7 +1772,10 @@ function trialLog(eye, answers, formState) {
         symbol +
         '</strong></span><span class="trial-response">Respons: <strong>' +
         response +
-        '</strong></span></li>'
+        '</strong></span><span class="trial-time">Waktu aktif: ' +
+        duration +
+        pauseLabel +
+        '</span></li>'
       );
     })
     .join('');
@@ -1773,6 +1871,7 @@ function screeningView(action) {
       ><input id="consent" type="checkbox" />Saya memahami bahwa ini simulasi, bukan ukuran kacamata atau
       pemeriksaan kesehatan mata.</label
     >
+    <p class="helper">Catatan sesi dan unduhan memuat jawaban serta waktu aktif per simbol. Data sesi tetap di tab ini sampai dihapus atau dimuat ulang.</p>
     <p id="screening-status" role="status" class="helper"></p>
     <div class="actions">
       ${action(PageId.HOME, 'Kembali', false)}<button class="primary" id="next" data-go="2" disabled>
@@ -1958,6 +2057,38 @@ function trialView({ eye, closed, solo, formState, page, q, paused, interrupted 
     </div>`;
 }
 
+function eyeReport(records, eye) {
+  const { directions, unseen, missing, complete } = describeEye(records);
+  const name = eye === 0 ? 'kanan' : 'kiri';
+  const status = complete ? 'Lengkap' : records.length ? 'Sebagian' : 'Belum ada respons';
+  return `<section>
+    <h2>Catatan mata ${name}</h2>
+    <p class="eye-status">${status}</p>
+    <dl class="response-counts">
+      <div><dt>Memilih arah</dt><dd>${directions}</dd></div>
+      <div><dt>Tidak terlihat</dt><dd>${unseen}</dd></div>
+      <div><dt>Belum dijawab</dt><dd>${missing}</dd></div>
+    </dl>
+    ${records.length ? '<ol>' + trialLog(records) + '</ol>' : '<p>Belum ada respons yang dicatat.</p>'}
+  </section>`;
+}
+
+function sessionCoverage(answers, state) {
+  const missing = answers.map(records => describeEye(records).missing);
+  const remaining = missing[0] + missing[1];
+  const completeness = remaining
+    ? `Tercatat ${6 - remaining} dari 6 respons. Belum dijawab: mata kanan ${missing[0]}, mata kiri ${missing[1]}.`
+    : 'Semua 6 respons demo tercatat.';
+  const scale = state.calibration?.status === 'valid'
+    ? 'Pencocokan penggaris selesai.' : 'Tidak ada pencocokan penggaris yang berlaku.';
+  const distance = state.distance ? 'Jarak dicatat sendiri.' : 'Jarak tidak dicatat.';
+  return `<div id="session-coverage">
+    <p><strong>${completeness}</strong></p>
+    <p>${scale} ${distance} Keduanya opsional untuk demo.</p>
+    <p>Jumlah respons menunjukkan kelengkapan catatan. Ukuran simbol tetap dan tidak disesuaikan dengan jarak, sehingga ketajaman penglihatan tidak dapat disimpulkan.</p>
+  </div>`;
+}
+
 function reportView({
   formState,
   answers,
@@ -2011,16 +2142,13 @@ function reportView({
           >
         </div>
       </div>
+      <p class="helper" id="timing-help">Waktu aktif dihitung sejak aplikasi menyiapkan simbol sampai jawaban dimasukkan. Jeda manual tidak dihitung. ${solo() ? '' : 'Waktu ini juga mencakup pendamping memasukkan jawaban. '}Durasi ini bukan ukuran kemampuan melihat.</p>
       <div class="grid response-log">
-        ${answers
-          .map(
-            (list, i) =>
-              `<section><h2>Catatan mata ${i === 0 ? 'kanan' : 'kiri'}</h2>${list.length ? '' : '<p>Belum ada respons yang dicatat.</p>'}<ol>${trialLog(i, answers, formState)}</ol></section>`,
-          )
-          .join('')}
+        ${answers.map(eyeReport).join('')}
       </div>
       <section id="session-quality">
         <h2>Kualitas sesi</h2>
+        ${sessionCoverage(answers, formState)}
         ${formState.endedEarly
           ? '<p class="note" id="incomplete-session">Sesi belum lengkap. Respons yang belum diberikan tidak dihitung sebagai Tidak terlihat. Mulai sesi baru jika ingin mencoba lagi.</p>'
           : ''}
@@ -2181,6 +2309,7 @@ function calibrationView(c) {
   function clearProgress() {
     answers = [[], []];
     formState.directions = [[], []];
+    formState.trialClock = null;
     formState.practiced = false;
     formState.practiceInterrupted = false;
     formState.switched = false;
@@ -2192,7 +2321,7 @@ function calibrationView(c) {
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.20.0';
+  const APP_VERSION = '0.21.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -2261,7 +2390,11 @@ function calibrationView(c) {
       return;
     }
     if (pointer) lastPointerAnswerAt = now;
-    answers[page - 3].push(answer);
+    const eye = page - PageId.RIGHT;
+    answers[eye].push(
+      recordResponse(eye, q, formState.directions[eye][q], answer, formState.trialClock, now),
+    );
+    formState.trialClock = null;
     q++;
     if (q === 3) go(page === PageId.RIGHT ? 7 : 5);
     else {
@@ -2501,6 +2634,7 @@ function calibrationView(c) {
       answers[page - 3] = [];
     const startLeft = page === PageId.SWITCH && n === PageId.LEFT;
     if (n === PageId.REPORT && !formState.completedAt) formState.completedAt = new Date().toISOString();
+    formState.trialClock = null;
     page = n;
     q = 0;
     ready = startLeft;
@@ -2697,6 +2831,9 @@ function calibrationView(c) {
           ${steps.map((_, i) => '<span class="' + (i < step ? 'done' : '') + '"></span>').join('')}
         </div>`,
       );
+    if (ready && !paused && (page === PageId.RIGHT || page === PageId.LEFT)) {
+      formState.trialClock = resumeTrial(formState.trialClock, performance.now());
+    }
     // Keep the trial number, symbol and direction buttons together on short screens.
     if (ready && !paused && q === 0 && (page === PageId.RIGHT || page === PageId.LEFT)) {
       main.querySelector('.kicker').scrollIntoView({ block: 'start' });
@@ -2737,6 +2874,7 @@ function calibrationView(c) {
     if (b.id === 'ready') {
       checkCalibration();
       if (!canEnter(page) || page === PageId.CALIBRATION) return;
+      formState.trialClock = null;
       ready = true;
       answers[page - 3] = [];
       formState.directions[page - 3] = newDirections();
@@ -2749,6 +2887,7 @@ function calibrationView(c) {
     }
     if (b.id === 'pause') {
       if (interrupted) formState.directions[page - 3] = newDirections();
+      if (!paused) formState.trialClock = pauseTrial(formState.trialClock, performance.now());
       paused = !paused;
       interrupted = false;
       render();
@@ -3043,6 +3182,7 @@ function calibrationView(c) {
       return;
     }
     if (!ready || ![PageId.RIGHT, PageId.LEFT].includes(page) || interrupted) return;
+    formState.trialClock = null;
     formState.interruptions[page - 3]++;
     answers[page - 3] = [];
     q = 0;

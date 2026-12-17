@@ -1,5 +1,12 @@
 # Verifikasi MataCheck
 
+## v0.21.0 | 17 Desember 2026
+
+- Basis bab74c5. Build preview, npm test, persiapan fixture dan git diff --check lulus. Chrome lokal berhenti dengan kode 2147483651 sebelum menjalankan skenario.
+- Edge headless meluluskan 684 assertion masing-masing pada 1366x768, 768x1024, 375x812, 320x568, dan 812x375 (3.420 total). Pemeriksaan privasi dan pemuatan ulang sesi parsial lulus.
+- Tes Node dengan jam simulasi memeriksa dua jeda, waktu nol, jam hilang atau mundur, pembersihan saat interupsi, dan perbedaan jawaban Tidak terlihat dengan soal kosong. Tes browser mencakup laporan 6, 4 dan 0 respons, status per mata, detail waktu aktif, ekspor TXT dan pembukaan ulang laporan.
+- Tangkapan layar laporan sintetis empat respons diperiksa di Edge. Durasi sintetis hanya menunjukkan perilaku pencatatan. Pengujian pengguna, waktu pada perangkat nyata, PDF tersimpan, validasi klinis, CI dan produksi belum diverifikasi.
+
 ## v0.20.0 | 17 Desember 2026
 
 - Basis 949fc5a. Build preview, npm test, persiapan fixture dan git diff --check lulus. Chrome lokal keluar dengan kode 2147483651 sebelum menjalankan skenario.

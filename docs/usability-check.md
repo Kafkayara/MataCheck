@@ -1,6 +1,15 @@
-# Uji penerimaan dan penggunaan MataCheck v0.20.0
+# Uji penerimaan dan penggunaan MataCheck v0.21.0
 
 Panduan ini mengikuti [status PRD](prd-status.md), terutama FR-03 sampai FR-07 dan FR-09/10. Semua hasil adalah penerimaan prototipe, bukan pengukuran ketajaman, diagnosis, resep, atau validasi klinis. Angka kalibrasi di bawah sudah ada pada aplikasi dan hanya merupakan toleransi rekayasa.
+
+## Catatan respons v0.21.0
+
+Status uji pengguna dan perangkat nyata **BELUM DIUJI**. Gunakan data contoh dan jangan mengumpulkan identitas peserta.
+
+1. Pada mode sendiri, jeda saat mengerjakan soal pertama. Lanjutkan setelah beberapa detik. Pilih satu arah, lalu “Tidak terlihat” untuk soal berikutnya. Selesaikan mata kanan, jawab satu soal kiri, lalu hentikan sesi.
+2. Periksa bahwa kanan lengkap, kiri sebagian, dan dua soal kiri belum dijawab. Pastikan empat baris memiliki waktu aktif dan hanya soal pertama memuat jeda. Tanyakan apa arti waktu aktif dan apakah “Tidak terlihat” berbeda dari belum menjawab.
+3. Buka ulang catatan dari beranda. Bandingkan angka, pasangan simbol dan respons, serta keterbacaan di TXT dan PDF nyata. Periksa pergantian halaman dan baris terpotong.
+4. Ulangi pada mode pendamping dengan interupsi di mata kiri. Periksa bahwa percobaan kiri yang dibuang tidak memiliki catatan waktu tersisa dan catatan kanan tidak berubah. Minta peserta menjelaskan pengaruh pendamping terhadap waktu aktif.
 
 ## Pratinjau penggaris v0.20.0
 

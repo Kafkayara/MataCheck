@@ -1,6 +1,6 @@
 # Pemetaan implementasi terhadap PRD MataCheck v0.1
 
-Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Status kode: v0.20.0. Formulir kini menjelaskan syarat melanjutkan, dan progres memiliki label untuk teknologi bantu. Uji pemahaman pengguna dan pembaca layar masih diperlukan. Perubahan tampilan yang membatalkan kalibrasi juga menghapus konfirmasi kesiapan. Latihan mensyaratkan jawaban terakhir benar. Ukuran pratinjau penggaris dan ukuran demo dilaporkan terpisah. Cakupan pengukuran tetap sama. [Perbandingan lengkap](prd-comparison.md) memisahkan kebutuhan PRD, usulan teknis, dan keputusan prototipe. Status ini bukan persentase kesiapan klinis.
+Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Status kode: v0.21.0. Formulir kini menjelaskan syarat melanjutkan, dan progres memiliki label untuk teknologi bantu. Uji pemahaman pengguna dan pembaca layar masih diperlukan. Perubahan tampilan yang membatalkan kalibrasi juga menghapus konfirmasi kesiapan. Latihan mensyaratkan jawaban terakhir benar. Ukuran pratinjau penggaris dan ukuran demo dilaporkan terpisah. Cakupan pengukuran tetap sama. [Perbandingan lengkap](prd-comparison.md) memisahkan kebutuhan PRD, usulan teknis, dan keputusan prototipe. Status ini bukan persentase kesiapan klinis.
 
 | ID | Status | Sudah ada | Masih diperlukan |
 | --- | --- | --- | --- |
@@ -8,11 +8,11 @@ Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Sta
 | FR-02 | Sebagian | Pertanyaan usia dengan validasi format, retensi dan penghapusan; cabang keluhan/ketidakpastian menghentikan alur; persetujuan; catatan kacamata/lensa kontak sejak pemeriksaan awal | Usia masih opsional untuk demo dan tidak menentukan kelayakan; rentang usia, populasi dan daftar pengecualian perlu ditetapkan profesional |
 | FR-03 | Sebagian | Dua pencocokan penggaris, verifikasi per sumbu secara bergantian, selisih relatif dan skala CSS dalam catatan, batas gagal per sesi, invalidasi tampilan, pratinjau E berdasarkan skala penggaris | Kalibrasi belum mengatur ukuran fisik simbol demo; uji perangkat fisik dan toleransi final |
 | FR-04 | Sebagian | Catatan jarak aktual dengan meteran, konfirmasi posisi dan alat jawab | Target/toleransi protokol belum ditetapkan; jarak belum memengaruhi stimulus |
-| FR-05 | Sebagian | Dua mata terpisah, SVG E, arah acak, latihan dan pasangan arah aktual/respons per percobaan | Tingkat ukuran, jumlah respons, adaptasi, aturan berhenti dan penilaian sesuai protokol |
+| FR-05 | Sebagian | Dua mata terpisah, SVG E, arah acak, latihan, pasangan arah aktual/respons, waktu aktif dan jeda per percobaan | Tingkat ukuran, jumlah respons, adaptasi, aturan berhenti dan penilaian sesuai protokol |
 | FR-06 | Sebagian | Gangguan tab/fokus, perubahan tampilan/posisi/koreksi, pengulangan, reset, perlindungan klik ganda dan tombol ditahan | Uji perangkat nyata dan ketidakpastian kondisi; browser tidak mendeteksi semua perubahan monitor/posisi |
-| FR-07 | Sebagian | Empat bagian ringkasan dan alasan pengulangan persiapan; sesi parsial ditandai belum lengkap; tidak ada angka tebakan atau kesimpulan klinis | Hasil pengukuran dan tindak lanjut yang ditinjau; aturan kualitas final dan validasi metode |
+| FR-07 | Sebagian | Empat bagian ringkasan dan alasan pengulangan persiapan; jumlah pilihan arah, jawaban Tidak terlihat dan soal belum dijawab per mata, penjelasan kelengkapan sesi parsial; tidak ada angka tebakan atau kesimpulan klinis | Hasil pengukuran dan tindak lanjut yang ditinjau; aturan kualitas final dan validasi metode |
 | FR-08 | Ditunda, fitur tambahan | Jalur manual tersedia; kamera tidak diminta | Kamera pendamping, izin/penolakan, pengujian posisi dan penghentian stream belum diimplementasikan |
-| FR-09 | Tambahan menurut PRD; terimplementasi untuk catatan simulasi | Unduh teks dan cetak/PDF berisi tanggal, kondisi, respons dan batasan; label parsial ikut diekspor | Dialog unduh/cetak nyata dan layout PDF masih perlu pemeriksaan manual; bukan hasil pengukuran tervalidasi |
+| FR-09 | Tambahan menurut PRD; terimplementasi untuk catatan simulasi | Unduh teks dan cetak/PDF berisi tanggal, kondisi, respons, durasi aktif, kelengkapan dan batasan; label parsial ikut diekspor | Dialog unduh/cetak nyata dan layout PDF masih perlu pemeriksaan manual; bukan hasil pengukuran tervalidasi |
 | FR-10 | Ditunda sesuai PRD | Hapus data sesi dalam memori | Riwayat opsional setelah MVP; tidak ada penyimpanan persisten saat ini |
 
 ## Kriteria penerimaan MVP

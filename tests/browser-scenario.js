@@ -25,7 +25,7 @@
       assert(filename==='MataCheck-catatan-simulasi.txt','Export filename missing');
       assert(report.querySelectorAll('.response-log li').length===expectedResponses,'Export report has wrong response count');
       for(const row of report.querySelectorAll('.response-log li'))assert(contents.includes(row.innerText),'Export lost a symbol/response pair');
-      for(const selector of ['#session-start','#session-end','#session-age','#calibration-evidence','#stimulus-evidence','#preview-evidence','#session-quality','#quality-resets'])assert(contents.includes(find(selector).innerText),'Export missing '+selector);
+      for(const selector of ['#timing-help','#session-coverage','#session-start','#session-end','#session-age','#calibration-evidence','#stimulus-evidence','#preview-evidence','#session-quality','#quality-resets'])assert(contents.includes(find(selector).innerText),'Export missing '+selector);
       const warning=find('#incomplete-session');
       if(warning)assert(contents.includes(warning.innerText),'Export lost incomplete-session warning');
       assert(!report.querySelector('button'),'Export report contains controls');
@@ -225,6 +225,15 @@
       assert(find('#interruption-summary').textContent.includes('mata kanan 1 kali; mata kiri 1 kali'),'Wrong interruption counts');
       for(const title of ['Pengamatan','Kualitas sesi','Makna catatan','Tindak lanjut'])assert([...root.querySelectorAll('h2')].some(e=>e.textContent===title),'Missing summary section: '+title);
     assert([...root.querySelectorAll('.results strong')].every(e=>e.textContent==='3 dari 3 respons'), 'Wrong counts');
+    assert(find('#session-coverage').textContent.includes('Semua 6 respons'),'Missing complete session coverage');
+    assert(find('#timing-help').textContent.includes('pendamping'),'Helper timing has no explanation');
+    for(const eye of root.querySelectorAll('.response-log section')){
+      assert(eye.querySelector('.eye-status').textContent==='Lengkap','Complete eye marked partial');
+      assert([...eye.querySelectorAll('dd')].map(cell=>cell.textContent).join(',')==='2,1,0','Unseen response counted as missing');
+      const times=[...eye.querySelectorAll('.trial-time')];
+      assert(times.length===3 && times.every(t=>/Waktu aktif: [0-9]+ ms/.test(t.textContent)),'Missing active time');
+      assert(times[0].textContent.includes('Jeda 1 kali') && !times[1].textContent.includes('Jeda'),'Manual pause attributed to wrong trial');
+    }
     assert(!find('#incomplete-session'),'Completed helper session marked incomplete');
     assert(!find('#end-session'),'Completed session still offers early stop');
     verifyTextExport(6);
@@ -382,6 +391,9 @@
     assert(!find('#quality-resets li'),'New session retained old quality resets');
     assert(find('#session-metadata').textContent.includes('Dihentikan'),'Partial report mislabeled as completed');
     assert(root.querySelectorAll('.response-log li').length===4,'Stop lost or invented responses');
+    assert(find('#session-coverage').textContent.includes('4 dari 6') && find('#session-coverage').textContent.includes('mata kiri 2'),'Partial coverage lost unanswered trials');
+    assert([...root.querySelectorAll('.eye-status')].map(e=>e.textContent).join(',')==='Lengkap,Sebagian','Wrong status per eye');
+    assert(root.querySelectorAll('.trial-time').length===4,'Partial report contains wrong timing count');
     verifyTextExport(4);
     assert(!find('.session-line'),'Stopped session marked all steps complete');
     assert(!find('[data-answer]'),'Ended session still accepts answers');
@@ -394,6 +406,7 @@
     check('[value="no"]');check('#consent');click('#next');check('[name=mode][value=helper]');
     check('.setup');check('label.check:nth-of-type(2) .setup');click('#next');click('#end-session');screen(5);
     assert(root.querySelectorAll('.response-log li').length===0,'Practice counted as a response');
+    assert(find('#session-coverage').textContent.includes('0 dari 6') && !find('.trial-time'),'Practice retained response timing');
     assert(find('#incomplete-session'),'Stopped practice missing warning');
     verifyTextExport(0);
     click('[data-go="0"]');screen(0);assert(!find('#clear-session').hidden,'Home hid clear-session while retaining a report');

@@ -55,6 +55,7 @@ function screeningView(action) {
       ><input id="consent" type="checkbox" />Saya memahami bahwa ini simulasi, bukan ukuran kacamata atau
       pemeriksaan kesehatan mata.</label
     >
+    <p class="helper">Catatan sesi dan unduhan memuat jawaban serta waktu aktif per simbol. Data sesi tetap di tab ini sampai dihapus atau dimuat ulang.</p>
     <p id="screening-status" role="status" class="helper"></p>
     <div class="actions">
       ${action(PageId.HOME, 'Kembali', false)}<button class="primary" id="next" data-go="2" disabled>
@@ -240,6 +241,38 @@ function trialView({ eye, closed, solo, formState, page, q, paused, interrupted 
     </div>`;
 }
 
+function eyeReport(records, eye) {
+  const { directions, unseen, missing, complete } = describeEye(records);
+  const name = eye === 0 ? 'kanan' : 'kiri';
+  const status = complete ? 'Lengkap' : records.length ? 'Sebagian' : 'Belum ada respons';
+  return `<section>
+    <h2>Catatan mata ${name}</h2>
+    <p class="eye-status">${status}</p>
+    <dl class="response-counts">
+      <div><dt>Memilih arah</dt><dd>${directions}</dd></div>
+      <div><dt>Tidak terlihat</dt><dd>${unseen}</dd></div>
+      <div><dt>Belum dijawab</dt><dd>${missing}</dd></div>
+    </dl>
+    ${records.length ? '<ol>' + trialLog(records) + '</ol>' : '<p>Belum ada respons yang dicatat.</p>'}
+  </section>`;
+}
+
+function sessionCoverage(answers, state) {
+  const missing = answers.map(records => describeEye(records).missing);
+  const remaining = missing[0] + missing[1];
+  const completeness = remaining
+    ? `Tercatat ${6 - remaining} dari 6 respons. Belum dijawab: mata kanan ${missing[0]}, mata kiri ${missing[1]}.`
+    : 'Semua 6 respons demo tercatat.';
+  const scale = state.calibration?.status === 'valid'
+    ? 'Pencocokan penggaris selesai.' : 'Tidak ada pencocokan penggaris yang berlaku.';
+  const distance = state.distance ? 'Jarak dicatat sendiri.' : 'Jarak tidak dicatat.';
+  return `<div id="session-coverage">
+    <p><strong>${completeness}</strong></p>
+    <p>${scale} ${distance} Keduanya opsional untuk demo.</p>
+    <p>Jumlah respons menunjukkan kelengkapan catatan. Ukuran simbol tetap dan tidak disesuaikan dengan jarak, sehingga ketajaman penglihatan tidak dapat disimpulkan.</p>
+  </div>`;
+}
+
 function reportView({
   formState,
   answers,
@@ -293,16 +326,13 @@ function reportView({
           >
         </div>
       </div>
+      <p class="helper" id="timing-help">Waktu aktif dihitung sejak aplikasi menyiapkan simbol sampai jawaban dimasukkan. Jeda manual tidak dihitung. ${solo() ? '' : 'Waktu ini juga mencakup pendamping memasukkan jawaban. '}Durasi ini bukan ukuran kemampuan melihat.</p>
       <div class="grid response-log">
-        ${answers
-          .map(
-            (list, i) =>
-              `<section><h2>Catatan mata ${i === 0 ? 'kanan' : 'kiri'}</h2>${list.length ? '' : '<p>Belum ada respons yang dicatat.</p>'}<ol>${trialLog(i, answers, formState)}</ol></section>`,
-          )
-          .join('')}
+        ${answers.map(eyeReport).join('')}
       </div>
       <section id="session-quality">
         <h2>Kualitas sesi</h2>
+        ${sessionCoverage(answers, formState)}
         ${formState.endedEarly
           ? '<p class="note" id="incomplete-session">Sesi belum lengkap. Respons yang belum diberikan tidak dihitung sebagai Tidak terlihat. Mulai sesi baru jika ingin mencoba lagi.</p>'
           : ''}

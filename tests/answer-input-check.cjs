@@ -5,6 +5,7 @@ let time = 1000,
   attached = true;
 const ctx = contextWithSession({
   performance: { now: () => time },
+  formState: { directions: [[0, 1, 2], []], trialClock: { startedAt: 900, elapsed: 0, pauses: 0 } },
   page: 3,
   q: 0,
   ready: true,
@@ -35,6 +36,10 @@ assert.equal(warning.hidden, false);
 box.height = 120;
 press();
 assert.equal(ctx.q, 1);
+assert.equal(ctx.answers[0][0].activeMs, 100);
+assert.equal(ctx.answers[0][0].direction, 0);
+assert.equal(ctx.answers[0][0].answer, 'atas');
+assert.equal(ctx.answers[0][0].trialNumber, 1);
 time += 50;
 press(2);
 assert.equal(ctx.q, 1);
@@ -77,3 +82,34 @@ assert(ctx.preparationMessage().includes('siap'));
 console.log(
   'PASS: pointer duplicate lock, stale/invalid/paused input, keyboard activation, actionable preparation status',
 );
+
+// Only active intervals contribute, including a valid zero on coarse clocks.
+let clock = ctx.resumeTrial(null, 100);
+assert.equal(ctx.resumeTrial(clock, 125), clock);
+clock = ctx.pauseTrial(clock, 250);
+assert.equal(ctx.pauseTrial(clock, 300), clock);
+assert.equal(ctx.activeMilliseconds(clock, 350), null);
+clock = ctx.resumeTrial(clock, 1250);
+clock = ctx.pauseTrial(clock, 1300);
+clock = ctx.resumeTrial(clock, 2000);
+const record = ctx.recordResponse(1, 2, 3, 'tidak terlihat', clock, 2010);
+assert.equal(record.activeMs, 210);
+assert.equal(record.pauses, 2);
+assert.equal(record.eye, 1);
+assert.equal(record.trialNumber, 3);
+assert.equal(ctx.activeMilliseconds(clock, 1999), null);
+assert.equal(ctx.activeMilliseconds(clock, Infinity), null);
+assert.equal(ctx.activeMilliseconds(null, 2000), null);
+assert.equal(ctx.recordResponse(0, 0, 0, 'atas', ctx.resumeTrial(null, 0), 0).activeMs, 0);
+const sample = [{ answer: 'atas' }, { answer: 'kiri' }, record];
+assert.deepEqual(
+  { ...ctx.describeEye(sample) },
+  { directions: 2, unseen: 1, missing: 0, complete: true },
+);
+assert.deepEqual(
+  { ...ctx.describeEye([record]) },
+  { directions: 0, unseen: 1, missing: 2, complete: false },
+);
+assert.equal(ctx.describeEye([]).missing, 3);
+assert.equal(ctx.describeEye([{ answer: 'invalid' }]).missing, 3);
+console.log('PASS: active response timing, repeated pauses, missing clocks, unseen vs unanswered');

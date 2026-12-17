@@ -30,6 +30,7 @@
   function clearProgress() {
     answers = [[], []];
     formState.directions = [[], []];
+    formState.trialClock = null;
     formState.practiced = false;
     formState.practiceInterrupted = false;
     formState.switched = false;
@@ -41,7 +42,7 @@
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.20.0';
+  const APP_VERSION = '0.21.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -110,7 +111,11 @@
       return;
     }
     if (pointer) lastPointerAnswerAt = now;
-    answers[page - 3].push(answer);
+    const eye = page - PageId.RIGHT;
+    answers[eye].push(
+      recordResponse(eye, q, formState.directions[eye][q], answer, formState.trialClock, now),
+    );
+    formState.trialClock = null;
     q++;
     if (q === 3) go(page === PageId.RIGHT ? 7 : 5);
     else {
@@ -350,6 +355,7 @@
       answers[page - 3] = [];
     const startLeft = page === PageId.SWITCH && n === PageId.LEFT;
     if (n === PageId.REPORT && !formState.completedAt) formState.completedAt = new Date().toISOString();
+    formState.trialClock = null;
     page = n;
     q = 0;
     ready = startLeft;
@@ -546,6 +552,9 @@
           ${steps.map((_, i) => '<span class="' + (i < step ? 'done' : '') + '"></span>').join('')}
         </div>`,
       );
+    if (ready && !paused && (page === PageId.RIGHT || page === PageId.LEFT)) {
+      formState.trialClock = resumeTrial(formState.trialClock, performance.now());
+    }
     // Keep the trial number, symbol and direction buttons together on short screens.
     if (ready && !paused && q === 0 && (page === PageId.RIGHT || page === PageId.LEFT)) {
       main.querySelector('.kicker').scrollIntoView({ block: 'start' });
@@ -586,6 +595,7 @@
     if (b.id === 'ready') {
       checkCalibration();
       if (!canEnter(page) || page === PageId.CALIBRATION) return;
+      formState.trialClock = null;
       ready = true;
       answers[page - 3] = [];
       formState.directions[page - 3] = newDirections();
@@ -598,6 +608,7 @@
     }
     if (b.id === 'pause') {
       if (interrupted) formState.directions[page - 3] = newDirections();
+      if (!paused) formState.trialClock = pauseTrial(formState.trialClock, performance.now());
       paused = !paused;
       interrupted = false;
       render();
@@ -892,6 +903,7 @@
       return;
     }
     if (!ready || ![PageId.RIGHT, PageId.LEFT].includes(page) || interrupted) return;
+    formState.trialClock = null;
     formState.interruptions[page - 3]++;
     answers[page - 3] = [];
     q = 0;

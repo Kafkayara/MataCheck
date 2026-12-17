@@ -26,6 +26,7 @@ function createSession() {
     interruptions: [0, 0],
     qualityResets: { display: 0, position: 0, correction: 0 },
     directions: [[], []],
+    trialClock: null,
     distance: null,
     distanceEditing: false,
     correction: 'unrecorded',
@@ -72,4 +73,49 @@ function canVisit(n, formState, answers) {
   if (!formState.switched) return false;
   if (n === PageId.LEFT) return true;
   return answers[1].length === 3;
+}
+
+// Times describe browser interaction only. No wall clock, timeout or clinical threshold.
+function resumeTrial(clock, now) {
+  if (clock && clock.startedAt !== null) return clock;
+  return { elapsed: clock ? clock.elapsed : 0, pauses: clock?.pauses ?? 0, startedAt: now };
+}
+
+function activeMilliseconds(clock, now) {
+  if (
+    !clock ||
+    !Number.isFinite(clock.startedAt) ||
+    !Number.isFinite(clock.elapsed) ||
+    !Number.isFinite(now) ||
+    now < clock.startedAt
+  )
+    return null;
+  const elapsed = clock.elapsed + (now - clock.startedAt);
+  return Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
+}
+
+function pauseTrial(clock, now) {
+  if (!clock || clock.startedAt === null) return clock;
+  return { elapsed: activeMilliseconds(clock, now), pauses: clock.pauses + 1, startedAt: null };
+}
+
+function recordResponse(eye, index, direction, answer, clock, now) {
+  const elapsed = activeMilliseconds(clock, now);
+  return {
+    eye,
+    trialNumber: index + 1,
+    direction,
+    answer,
+    activeMs: elapsed === null ? null : Math.round(elapsed),
+    pauses: clock?.pauses ?? 0,
+  };
+}
+
+function describeEye(records) {
+  const unseen = records.filter((record) => record.answer === 'tidak terlihat').length;
+  const directions = records.filter((record) =>
+    ['atas', 'kanan', 'bawah', 'kiri'].includes(record.answer),
+  ).length;
+  const missing = 3 - directions - unseen;
+  return { directions, unseen, missing, complete: missing === 0 };
 }

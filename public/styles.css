@@ -1333,3 +1333,50 @@ body {
 #mata #ruler-size {
   font-variant-numeric: tabular-nums;
 }
+
+#mata .response-log .eye-status {
+  display: inline-block;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: #e4ecdf;
+  color: #214b3c;
+  font-size: 15px;
+  font-weight: 600;
+}
+#mata .response-counts {
+  margin: 14px 0;
+}
+#mata .response-counts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--mc-line);
+}
+#mata .response-counts dd {
+  margin: 0;
+  font-weight: 600;
+}
+#mata .trial-time {
+  display: block;
+  color: var(--mc-body);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#mata #session-coverage {
+  border-left: 4px solid #39705a;
+  padding: 4px 18px;
+  margin: 14px 0;
+  background: #e3eddf;
+}
+#mata #session-coverage p {
+  margin: 10px 0;
+}
+@media print {
+  #mata .response-log li,
+  #mata .response-counts,
+  #mata #session-coverage {
+    break-inside: avoid;
+  }
+}

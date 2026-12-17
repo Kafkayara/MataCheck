@@ -81,7 +81,7 @@ function demoFits(container) {
   );
 }
 
-function trialLog(eye, answers, formState) {
+function trialLog(records) {
   const responses = {
     atas: 'Atas',
     kanan: 'Kanan',
@@ -89,9 +89,11 @@ function trialLog(eye, answers, formState) {
     kiri: 'Kiri',
     'tidak terlihat': 'Tidak terlihat',
   };
-  return answers[eye]
-    .map((answer, index) => {
-      const direction = formState.directions[eye][index];
+  return records
+    .map(({ answer, direction, activeMs, pauses }) => {
+      const duration =
+        Number.isSafeInteger(activeMs) && activeMs >= 0 ? activeMs + ' ms' : 'Tidak tercatat';
+      const pauseLabel = Number.isSafeInteger(pauses) && pauses > 0 ? ' · Jeda ' + pauses + ' kali' : '';
       const symbol =
         Number.isInteger(direction) && direction >= 0 && direction < 4
           ? E_DIRECTIONS[direction]
@@ -102,7 +104,10 @@ function trialLog(eye, answers, formState) {
         symbol +
         '</strong></span><span class="trial-response">Respons: <strong>' +
         response +
-        '</strong></span></li>'
+        '</strong></span><span class="trial-time">Waktu aktif: ' +
+        duration +
+        pauseLabel +
+        '</span></li>'
       );
     })
     .join('');

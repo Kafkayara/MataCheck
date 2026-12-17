@@ -68,7 +68,11 @@ Preview dihasilkan otomatis. Jangan mengedit `MataCheck-Preview.html` langsung. 
 
 ## Keadaan kerja terakhir yang tercatat
 
-Versi lokal **v0.20.0** melanjutkan commit `949fc5a`. Pilih mode dan buka **Cocokkan dengan penggaris**. Setelah dua pencocokan dan verifikasi kedua sumbu, gunakan **Putar 90°** untuk memeriksa contoh E. Target 50 mm memakai acuan penggaris yang sudah ada. Laporan dan TXT memisahkan ukuran contoh yang diminta dan dirender dari ukuran demo. Jika tampilan berubah, ulangi kalibrasi.
+Versi lokal **v0.21.0** melanjutkan commit `bab74c5`. Catatan per mata memisahkan pilihan arah, jawaban **Tidak terlihat**, dan soal yang belum dijawab. Setiap respons memuat arah simbol, jawaban, waktu aktif dalam milidetik, dan jumlah jeda manual bila ada. Catatan parsial hanya memuat respons yang diterima. Data ini ikut dalam ekspor TXT dan tampilan cetak.
+
+Waktu aktif dihitung sejak aplikasi menyiapkan simbol hingga menerima jawaban, dikurangi jeda manual. Waktu mencakup penggunaan perangkat dan masukan pendamping. Durasi serta jumlah jawaban tidak menilai ketajaman penglihatan. Rincian ada di [panduan catatan sesi](docs/summary-export-plan.md).
+
+Pilih mode dan buka **Cocokkan dengan penggaris**. Setelah dua pencocokan dan verifikasi kedua sumbu, gunakan **Putar 90°** untuk memeriksa contoh E. Target 50 mm memakai acuan penggaris yang sudah ada. Laporan dan TXT memisahkan ukuran contoh yang diminta dan dirender dari ukuran demo. Jika tampilan berubah, ulangi kalibrasi.
 
 Latihan dan demo per mata tetap 120 piksel CSS. Respons ditolak bila SVG hilang, ukurannya berubah, atau keluar dari bidang simbol. Belum ada profil sudut, jarak, atau tingkat ukuran yang disetujui untuk pengukuran. Pengujian antarperangkat dengan penggaris masih diperlukan.
 
@@ -76,7 +80,7 @@ Lihat [panduan kalibrasi](docs/calibration-implementation-plan.md) dan [templat 
 
 Skrip klasik dimuat berurutan dengan atribut `defer`. `session.js` memuat status awal, validasi input, dan aturan navigasi. `calibration.js` menangani model penggaris. `stimulus.js` menghasilkan simbol, panduan mata, dan catatan respons. `views.js` memuat template layar. `app.js` menghubungkan DOM, interaksi, dan siklus sesi. Saat menambah aset, periksa urutan di `public/index.html`, server lokal, pembuat preview, dan tes deployment.
 
-Edge lokal lulus 656 pemeriksaan pada masing-masing dari lima ukuran layar (3.280 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
+Edge lokal lulus 684 pemeriksaan pada masing-masing dari lima ukuran layar (3.420 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
 
 Uji fisik, kalibrasi penggaris pada perangkat nyata, meteran, dialog unduh/cetak nyata, PDF tersimpan, audit Network/storage produksi, keyboard fisik, dan uji pengguna tetap **BELUM DIUJI** menurut bukti yang tersedia saat serah-terima.
 

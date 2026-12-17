@@ -3,7 +3,7 @@ const vm=require('node:vm'),assert=require('node:assert/strict');
 const block=section('INTERRUPTION');
 assert(block,'Interruption handler missing');
 const ctx=contextWithSession({formState:{interruptions:[0,0]},page:4,q:2,ready:true,paused:false,interrupted:false,answers:[['a','b','c'],['a','b']],heldKeys:new Set(['p']),render(){}});
-vm.runInContext(block,ctx);ctx.interruptSession();
+vm.runInContext(block,ctx);ctx.formState.trialClock={startedAt:10,elapsed:5,pauses:1};ctx.interruptSession();assert.equal(ctx.formState.trialClock,null,'Interruption retained timer');
 assert.equal(ctx.paused,true);assert.equal(ctx.interrupted,true);assert.equal(ctx.q,0);assert.equal(ctx.answers[1].length,0);assert.equal(ctx.answers[0].length,3);assert.equal(ctx.heldKeys.size,0);
 ctx.interruptSession();assert.equal(ctx.answers[0].length,3);
 assert.equal(ctx.formState.interruptions[1],1,"Repeated blur/hidden signals must count once");
