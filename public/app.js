@@ -41,7 +41,7 @@
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.17.0';
+  const APP_VERSION = '0.18.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -58,6 +58,21 @@
   // AGE START
   const ageError =
     'Masukkan usia dalam tahun penuh berupa bilangan bulat nol atau lebih, atau kosongkan untuk tidak mencatat.';
+  function updateScreening() {
+    const age = main.querySelector('#age');
+    age.setAttribute('aria-invalid', String(formState.ageInvalid));
+    main.querySelector('#age-error').textContent = formState.ageInvalid ? ageError : '';
+    const next = main.querySelector('#next');
+    next.disabled = !canEnter(PageId.SETUP);
+    next.setAttribute('aria-describedby', 'screening-status');
+    const status = main.querySelector('#screening-status');
+    if (formState.screeningStopped) status.textContent = '';
+    else if (formState.ageInvalid) status.textContent = 'Perbaiki atau kosongkan usia.';
+    else if (!formState.condition)
+      status.textContent = 'Pilih jawaban tentang keluhan untuk melanjutkan.';
+    else if (!formState.consent) status.textContent = 'Centang persetujuan untuk melanjutkan.';
+    else status.textContent = 'Kamu bisa lanjut ke persiapan.';
+  }
   function ageLabel() {
     return Number.isSafeInteger(formState.age) && formState.age >= 0
       ? formState.age + ' tahun penuh'
@@ -66,8 +81,7 @@
   root.addEventListener('input', (e) => {
     if (page !== PageId.SCREENING || formState.screeningStopped || e.target.id !== 'age') return;
     Object.assign(formState, parseAge(e.target.value));
-    main.querySelector('#age-error').textContent = formState.ageInvalid ? ageError : '';
-    main.querySelector('#next').disabled = !canEnter(PageId.SETUP);
+    updateScreening();
   });
   // AGE END
   // ANSWER INPUT START
@@ -267,7 +281,7 @@
     clearProgress();
     if (page >= PageId.RIGHT) page = PageId.CALIBRATION;
     render();
-    main.querySelector('h1')?.focus({ preventScroll: true });
+    main.querySelector('h1')?.focus();
   }
   // INVALIDATE END
   // DISPLAY CHECK START
@@ -303,6 +317,8 @@
       formState.directions[1] = newDirections();
     }
     render();
+    if (page === PageId.HOME) root.scrollIntoView?.({ block: 'start' });
+    else if (!ready) main.scrollIntoView?.({ block: 'start' });
     main.querySelector('h1')?.focus({ preventScroll: true });
   }
   // NAVIGATION END
@@ -316,7 +332,8 @@
     if (page === PageId.CALIBRATION) main.innerHTML = calibrationView();
     if (page === PageId.HOME) main.innerHTML = homeView(action);
     if (page === PageId.SCREENING) main.innerHTML = screeningView(action);
-    if (page === PageId.SETUP) main.innerHTML = setupView({ action, solo, keyboardHelp });
+    if (page === PageId.SETUP)
+      main.innerHTML = setupView({ action, solo, keyboardHelp, mode: formState.mode });
 
     if (page === PageId.PRACTICE)
       main.innerHTML = practiceView({ action, solo, practiceFeedback, formState });
@@ -348,11 +365,7 @@
       if (r) r.checked = true;
       main.querySelector('#consent').checked = formState.consent;
       main.querySelector('#stop').hidden = formState.condition !== 'yes';
-      main.querySelector('#next').disabled = !(
-        formState.condition === 'no' &&
-        formState.consent &&
-        !formState.ageInvalid
-      );
+
       main.insertAdjacentHTML(
         'beforeend',
         '<p class="helper">Jawab sesuai keadaan. Daftar ini bukan pemeriksaan lengkap atau penetapan kelayakan klinis.</p>',
@@ -422,7 +435,7 @@
           '<section><label for="age">Usia dalam tahun penuh (opsional untuk demo)</label><input id="age" type="text" inputmode="numeric" autocomplete="off" aria-describedby="age-help age-error"><p id="age-help" class="helper">Boleh dikosongkan. Usia hanya dicatat dalam sesi dan ikut dalam unduhan/cetakan bila diisi. Rentang usia yang boleh mengikuti tes belum ditetapkan; isian ini bukan persetujuan kelayakan klinis.</p><p id="age-error" role="alert"></p></section>',
         );
       main.querySelector('#age').value = formState.ageInput;
-      main.querySelector('#age-error').textContent = formState.ageInvalid ? ageError : '';
+      updateScreening();
     }
     if (page === PageId.SETUP) {
       main.insertAdjacentHTML('beforeend', distanceView());
@@ -462,6 +475,7 @@
         '<p class="note" role="alert">Sesi terhenti karena kamu meninggalkan halaman atau jendela. Jawaban mata ini dibersihkan. Pastikan posisi dan mata yang ditutup sudah sesuai, lalu pilih Ulangi mata ini. Pintasan P tidak melanjutkan interupsi.</p>',
       );
     if (page === PageId.SETUP) {
+      main.querySelector('#next').setAttribute('aria-describedby', 'preparation-status');
       main.append(main.querySelector('#preparation-status'));
       main.append(main.querySelector('#next').closest('.actions'));
     }
@@ -471,24 +485,24 @@
       main.querySelector('#stop').hidden = false;
       main.insertAdjacentHTML('beforeend', '<button id="screening-restart">Mulai sesi baru</button>');
     }
-    const step = steps.indexOf(page === PageId.CALIBRATION ? 2 : page === PageId.SWITCH ? 4 : page) + 1;
+    const stage =
+      page === PageId.CALIBRATION ? PageId.SETUP : page === PageId.SWITCH ? PageId.LEFT : page;
+    const step = steps.indexOf(stage) + 1;
+    document.title = (page === PageId.CALIBRATION ? 'Kalibrasi layar' : names[page]) + ' | MataCheck';
     if (page > 0 && !(page === PageId.REPORT && formState.endedEarly))
       main.insertAdjacentHTML(
         'afterbegin',
-        '<div class="step-label"><span>Langkah ' +
-          step +
-          ' dari ' +
-          steps.length +
-          '</span><span>' +
-          names[page === PageId.CALIBRATION ? 2 : page === PageId.SWITCH ? 4 : page] +
-          '</span></div><div class="session-line" aria-label="Langkah ' +
-          step +
-          ' dari ' +
-          steps.length +
-          '">' +
-          steps.map((_, i) => '<span class="' + (i < step ? 'done' : '') + '"></span>').join('') +
-          '</div>',
+        `<div class="step-label"><span>Langkah ${step} dari ${steps.length}</span><span>${names[stage]}</span></div>
+        <div class="session-line" role="progressbar" aria-label="Progres simulasi"
+          aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${step}"
+          aria-valuetext="Langkah ${step} dari ${steps.length}, ${names[stage]}">
+          ${steps.map((_, i) => '<span class="' + (i < step ? 'done' : '') + '"></span>').join('')}
+        </div>`,
       );
+    // Keep the trial number, symbol and direction buttons together on short screens.
+    if (ready && !paused && q === 0 && (page === PageId.RIGHT || page === PageId.LEFT)) {
+      main.querySelector('.kicker').scrollIntoView({ block: 'start' });
+    }
   }
   // PRIMARY CLICK START
   root.addEventListener('click', (e) => {
@@ -533,7 +547,7 @@
         formState.switched = false;
       }
       render();
-      main.querySelector('h1')?.focus();
+      main.querySelector('h1')?.focus({ preventScroll: true });
     }
     if (b.id === 'pause') {
       if (interrupted) formState.directions[page - 3] = newDirections();
@@ -580,18 +594,11 @@
         return;
       }
     }
-    if (page === PageId.SETUP) {
+    if (page === PageId.SETUP && formState.mode) {
       formState.setup = [...root.querySelectorAll('.setup')].map((c) => c.checked);
     }
     if (page === PageId.SCREENING) {
-      const s = root.querySelector('[name=condition]:checked');
-      root.querySelector('#stop').hidden = !(s && s.value === 'yes');
-      root.querySelector('#next').disabled = !(
-        s &&
-        s.value === 'no' &&
-        root.querySelector('#consent').checked &&
-        !formState.ageInvalid
-      );
+      updateScreening();
     }
     if (page === PageId.SETUP) {
       root.querySelector('#next').disabled = !canEnter(PageId.PRACTICE);

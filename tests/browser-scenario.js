@@ -52,7 +52,11 @@
     screen(0); fit(); assert(!find('nav'), 'Reviewer navigation present');
     for (const n of [-1,9,1.5,'NaN',2,3,4,5,6,7]) { attempt(n); screen(0); }
     click('[data-go="1"]'); screen(1); heading(); fit();
+    assert(find('[role="progressbar"]').getAttribute('aria-valuenow')==='1','Missing accessible progress');
+    assert(document.title.includes('Pemeriksaan awal'),'Wrong page title');
+    assert(find('#next').getAttribute('aria-describedby')==='screening-status' && find('#screening-status').textContent.includes('keluhan'),'Screening blocker unclear');
     assert(find('#next').disabled, 'Empty form allowed');
+    assert(find('#age').offsetHeight>=44 && find('#age').getBoundingClientRect().top>=find('label[for="age"]').getBoundingClientRect().bottom,'Age input overlaps label or is too small');
     assert(find('#age')?.value==='','New session retained age');
     assert(find('#correction')?.value==='unrecorded','Screening correction missing or retained from old session');
     assert(find('#correction').compareDocumentPosition(find('#consent'))&Node.DOCUMENT_POSITION_FOLLOWING,'Correction must precede screening consent');
@@ -71,16 +75,22 @@
     assert(!find('#age').disabled&&!find('#screening-restart'),'New screening remained locked');
     find('#correction').value='contacts';find('#correction').dispatchEvent(new Event('change',{bubbles:true}));
     check('[value="no"]'); check('#consent', false);
+    assert(find('#screening-status').textContent.includes('persetujuan'),'Missing consent prompt');
     assert(find('#next').disabled, 'Consent missing');
     check('#consent');
     find('#age').value='2.5';find('#age').dispatchEvent(new Event('input',{bubbles:true}));
     assert(find('#next').disabled&&find('#age-error').textContent,'Malformed age allowed');
+    assert(find('#age').getAttribute('aria-invalid')==='true','Invalid age not announced');
     check('#consent',false);check('#consent');attempt(2);screen(1);
     find('#age').value='24';find('#age').dispatchEvent(new Event('input',{bubbles:true}));
+    assert(find('#age').getAttribute('aria-invalid')==='false','Age error retained');
     click('#next'); screen(2); fit();
+    assert(!find('#mode-guide') && !find('.setup') && find('.mode-hint'),'Mode-specific instructions shown before selection');
+    assert(find('#next').getAttribute('aria-describedby')==='preparation-status','Missing preparation guidance');
     assert(find('#preparation-status').textContent.includes('Pilih cara'),'Missing mode explanation');
     assert(find('#cal-open').compareDocumentPosition(find('#next'))&Node.DOCUMENT_POSITION_FOLLOWING,'Continue appears before optional setup');
     attempt(3); screen(2); check('[name=mode][value=helper]'); check('.setup');
+    assert(find('#mode-guide').textContent.includes('Pendamping'),'Missing helper instructions');
     assert(find('#correction').value==='contacts','First mode choice lost screening correction');
     assert(find('#next').disabled, 'Only one preparation accepted');
     check('label.check:nth-of-type(2) .setup');
@@ -129,6 +139,10 @@
       if(eye===3){eyeGuide('kanan');assert(find('#ready')&&!find('[data-answer]'),'Right eye confirmation skipped');click('#ready');}
       else {assert(!find('#ready')&&find('[data-answer]'),'Left eye asks for a duplicate confirmation');assert(find('.step-label').textContent.includes('Langkah 5 dari 6'),'Left eye progress incorrect');}
       heading(); fit();
+      assert([...root.querySelectorAll('.pad button')].every(b=>b.offsetWidth>=44 && b.offsetHeight>=44),'Direction buttons too small');
+      const symbolRect=find('.demo-e').getBoundingClientRect();
+      const padRect=find('.pad').getBoundingClientRect();
+      assert(symbolRect.top>=0 && symbolRect.bottom<=innerHeight && padRect.top>=0 && padRect.bottom<=innerHeight,'Symbol and pad separated: '+JSON.stringify([symbolRect.top,symbolRect.bottom,padRect.top,padRect.bottom,innerHeight]));
       const progress = find('.kicker').textContent;
       assert(find('.demo-e')?.getAttribute('viewBox')==='0 0 5 5','Geometric symbol missing');
       assert(find('.demo-e').getBoundingClientRect().width===120,'Demo symbol resized');

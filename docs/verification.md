@@ -1,5 +1,12 @@
 # Verifikasi MataCheck
 
+## v0.18.0 | 17 Desember 2026
+
+- Basis lokal 3e2343c. Build preview, npm test, persiapan fixture dan git diff --check lulus. Chrome lokal keluar dengan kode 2147483651 sebelum skenario berjalan.
+- Microsoft Edge headless meluluskan 592 assertion per viewport (1366x768, 768x1024, 375x812, 320x568, 812x375), total 2.960. Pemeriksaan API privasi dan pemuatan ulang sesi parsial lulus di kelima viewport.
+- Tambahan pengujian meliputi judul halaman, progres, penjelasan tombol terkunci, validitas serta posisi input usia, panduan mode, ukuran tombol arah, dan visibilitas simbol bersama tombol pada awal kedua mata. Simbol demo tetap 120 piksel CSS.
+- Inspeksi tangkapan layar lokal mencakup beranda desktop dan seluler, pemeriksaan awal, persiapan, dan demo mata kanan. BELUM DIUJI dengan pengguna, perangkat fisik, pembaca layar, dialog cetak, atau PDF nyata. CI dan deployment produksi belum diverifikasi.
+
 ## v0.17.0 | 17 Desember 2026
 
 - Basis lokal 922358f, Node.js 24.15.0. Build preview, npm test, persiapan fixture, dan git diff --check lulus. Server lokal mengirim ketujuh aset public/ dengan isi sesuai sumber dan jenis MIME yang sesuai.

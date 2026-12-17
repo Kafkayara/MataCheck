@@ -68,11 +68,11 @@ Preview dihasilkan otomatis. Jangan mengedit `MataCheck-Preview.html` langsung. 
 
 ## Keadaan kerja terakhir yang tercatat
 
-Versi lokal **v0.17.0** melanjutkan commit `922358f`. Laporan sesi yang sudah berakhir tetap dapat dibuka dari beranda. Jawaban latihan yang salah mengunci kembali tombol lanjut. Setelah kalibrasi menjadi tidak berlaku akibat perubahan tampilan, pengguna harus mengonfirmasi ulang kedua kotak kesiapan.
+Versi lokal **v0.18.0** melanjutkan commit `3e2343c`. Beranda memperlihatkan contoh huruf E. Formulir menjelaskan syarat untuk melanjutkan. Panduan persiapan muncul sesuai pilihan mode. Pada awal demo tiap mata, layar menampilkan simbol dan tombol arah bersama. Laporan sesi yang sudah berakhir tetap dapat dibuka dari beranda. Jawaban latihan yang salah mengunci kembali tombol lanjut. Setelah kalibrasi menjadi tidak berlaku akibat perubahan tampilan, pengguna harus mengonfirmasi ulang kedua kotak kesiapan.
 
 Skrip klasik dimuat berurutan dengan atribut `defer`. `session.js` memuat status awal, validasi input, dan aturan navigasi. `calibration.js` menangani model penggaris. `stimulus.js` menghasilkan simbol, panduan mata, dan catatan respons. `views.js` memuat template layar. `app.js` menghubungkan DOM, interaksi, dan siklus sesi. Saat menambah aset, periksa urutan di `public/index.html`, server lokal, pembuat preview, dan tes deployment.
 
-Edge lokal lulus 578 pemeriksaan pada masing-masing dari lima ukuran layar (2.890 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
+Edge lokal lulus 592 pemeriksaan pada masing-masing dari lima ukuran layar (2.960 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
 
 Uji fisik, kalibrasi penggaris pada perangkat nyata, meteran, dialog unduh/cetak nyata, PDF tersimpan, audit Network/storage produksi, keyboard fisik, dan uji pengguna tetap **BELUM DIUJI** menurut bukti yang tersedia saat serah-terima.
 

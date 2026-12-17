@@ -1,6 +1,16 @@
-# Uji penerimaan dan penggunaan MataCheck v0.16.0
+# Uji penerimaan dan penggunaan MataCheck v0.18.0
 
 Panduan ini mengikuti [status PRD](prd-status.md), terutama FR-03 sampai FR-07 dan FR-09/10. Semua hasil adalah penerimaan prototipe, bukan pengukuran ketajaman, diagnosis, resep, atau validasi klinis. Angka kalibrasi di bawah sudah ada pada aplikasi dan hanya merupakan toleransi rekayasa.
+
+## Skenario tambahan v0.18.0
+
+Status awal semua skenario berikut **BELUM DIUJI** dengan pengguna. Catat perangkat, browser, ukuran layar, zoom, teknologi bantu, langkah yang tersendat, dan kebutuhan bantuan. Gunakan data contoh tanpa identitas.
+
+1. Minta peserta membaca beranda dan menjelaskan apa yang akan diterima setelah sesi. Catat bila ilustrasi disangka alat ukur atau laporan disangka resep.
+2. Gunakan keyboard dan pembaca layar untuk membuka pemeriksaan awal. Periksa pengumuman judul, langkah, alasan tombol terkunci, dan perubahan saat usia contoh 2,5 dikosongkan.
+3. Minta peserta memilih mode sendiri lalu pendamping. Periksa kecocokan petunjuk dan kemampuan menemukan kedua kotak kesiapan tanpa bantuan.
+4. Di ponsel dalam orientasi tegak dan mendatar, periksa apakah simbol dan tombol arah dapat digunakan bersama. Ulangi dengan zoom 200%. Catat kebutuhan menggulir, konten terpotong, dan perubahan fokus.
+5. Selesaikan latihan dan buka catatan parsial. Minta peserta menjelaskan apa yang belum selesai dan cara menghapus sesi.
 
 ## Persiapan dan aturan pencatatan
 

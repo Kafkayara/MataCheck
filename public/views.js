@@ -1,38 +1,42 @@
 function homeView(action) {
   return /* HTML */ `<div class="grid">
     <section>
-      <div class="kicker">Satu langkah, satu instruksi</div>
-      <h1 tabindex="-1">Kenali alurnya.<br />Pelan-pelan,<br />satu mata dulu.</h1>
-      <p>
-        Coba sendiri dengan keyboard atau bersama pendamping yang memasukkan jawabanmu. Latihan dulu,
-        lalu tiga respons untuk setiap mata. Di akhir, lihat catatan jawaban sesi ini.
-      </p>
+      <h1 tabindex="-1">Latihan melihat arah huruf E</h1>
+      <p>Coba sendiri atau bersama pendamping. Setelah latihan, jawab tiga kali untuk mata kanan dan tiga kali untuk mata kiri.</p>
+      <p class="note smallprint" id="demo-limit">Ini simulasi. Catatan jawabanmu tidak menentukan kondisi mata atau ukuran kacamata.</p>
       ${action(PageId.SCREENING, 'Mulai simulasi →')}
-      <p class="note smallprint">
-        Ini simulasi penglihatan, bukan pemeriksaan medis. Tidak menghasilkan resep atau diagnosis.
-      </p>
     </section>
     <aside>
       <div class="poster" aria-hidden="true">
-        <div class="poster-title">LIHAT &middot; SEBUTKAN &middot; LANJUTKAN</div>
-        <div class="letter">E</div>
-        <div class="letter-row">E E E</div>
-        <div class="poster-caption">Ilustrasi simbol &mdash; bukan alat ukur</div>
+        <svg viewBox="0 0 400 220" fill="none" focusable="false">
+          <g stroke="#94c6ad" stroke-width="1.5">
+            <path d="M18 110H382M200 10V210" stroke-dasharray="3 6"/>
+            <circle cx="200" cy="110" r="94"/>
+            <path d="M42 110Q200 -42 358 110Q200 262 42 110Z" fill="#d6eacb"/>
+          </g>
+          <circle cx="200" cy="110" r="74" fill="#79b29b"/>
+          <circle cx="200" cy="110" r="59" fill="#103e38"/>
+          <path fill="#fff8df" d="M170 76h60v13h-46v14h42v13h-42v15h46v13h-60z"/>
+          <circle cx="254" cy="58" r="10" fill="#ffce84"/>
+        </svg>
+        <div class="poster-caption">Contoh huruf E menghadap ke kanan</div>
       </div>
       <div class="prep-list">
-        <h2>Yang perlu kamu siapkan</h2>
-        <div class="row">01 &nbsp; Gunakan laptop atau komputer</div>
-        <div class="row">02 &nbsp; Pilih sendiri atau dengan pendamping</div>
-        <div class="row">03 &nbsp; Ikuti instruksi bergantian</div>
+        <h2>Sebelum mulai</h2>
+        <ul>
+          <li>Siapkan laptop atau komputer di tempat yang nyaman.</li>
+          <li>Gunakan tombol layar atau tombol panah saat mencoba sendiri.</li>
+          <li>Jika ditemani, sebutkan arah agar pendamping bisa menjawab.</li>
+        </ul>
       </div>
     </aside>
   </div>`;
 }
 
 function screeningView(action) {
-  return /* HTML */ `<div class="kicker">01 / Sebelum mulai</div>
+  return /* HTML */ `
     <h1 tabindex="-1">Periksa kesiapanmu.</h1>
-    <p>Pilih kondisi untuk mencoba alur prototipe.</p>
+    <p>Jawab pertanyaan berikut dan centang persetujuan. Usia dan penggunaan kacamata boleh dikosongkan.</p>
     <fieldset style="border:0;padding:0">
       <legend>Apakah ada kehilangan penglihatan mendadak, nyeri mata berat, atau cedera mata?</legend>
       <label class="check"
@@ -51,6 +55,7 @@ function screeningView(action) {
       ><input id="consent" type="checkbox" />Saya memahami bahwa ini simulasi, bukan ukuran kacamata atau
       pemeriksaan kesehatan mata.</label
     >
+    <p id="screening-status" role="status" class="helper"></p>
     <div class="actions">
       ${action(PageId.HOME, 'Kembali', false)}<button class="primary" id="next" data-go="2" disabled>
         Lanjut ke persiapan →
@@ -58,15 +63,15 @@ function screeningView(action) {
     </div>`;
 }
 
-function setupView({ action, solo, keyboardHelp }) {
-  return /* HTML */ `<div class="kicker">02 / Persiapan</div>
+function setupView({ action, solo, keyboardHelp, mode }) {
+  return /* HTML */ `
     <h1 tabindex="-1">Atur tempatmu dulu.</h1>
-    <fieldset>
+    <fieldset class="mode-picker">
       <legend>Bagaimana kamu ingin mencoba?</legend>
       <label class="check"><input type="radio" name="mode" value="solo" />Coba sendiri</label
       ><label class="check"><input type="radio" name="mode" value="helper" />Dengan pendamping</label>
     </fieldset>
-    <div class="grid">
+    ${mode ? `<div class="grid" id="mode-guide">
       <section>
         <h2>
           ${solo() ? 'Lihat dan jawab sendiri.' : 'Laptop untuk melihat. Pendamping untuk menjawab.'}
@@ -94,7 +99,7 @@ function setupView({ action, solo, keyboardHelp }) {
             '</p>'
           : '<ol><li><strong>Peserta:</strong> duduk menghadap layar dan sebutkan arah kaki huruf E.</li><li><strong>Pendamping:</strong> baca instruksi, lalu klik jawaban yang disebutkan peserta.</li><li>Jika perlu berhenti, gunakan tombol Jeda.</li></ol>'}
       </aside>
-    </div>
+    </div>` : '<p class="mode-hint">Pilih cara mencoba untuk melihat petunjuk dan daftar kesiapan.</p>'}
     <div class="note">
       Tidak perlu mundur ke jarak tertentu pada demo ini. Jarak dan kalibrasi harus ditetapkan sebelum
       tes sungguhan.
