@@ -9,6 +9,7 @@ const files = {
   '/session.js': 'session.js',
   '/calibration.js': 'calibration.js',
   '/stimulus.js': 'stimulus.js',
+  '/evaluation.js': 'evaluation.js',
   '/views.js': 'views.js',
   '/app.js': 'app.js',
 };

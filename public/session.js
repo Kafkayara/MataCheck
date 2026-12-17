@@ -9,8 +9,18 @@ const PageId = Object.freeze({
   SWITCH: 7,
   CALIBRATION: 8,
 });
+function newSessionId() {
+  try {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(12));
+    return 'mc-' + Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+  } catch {
+    // Local TXT and print remain usable without a random identifier.
+    return null;
+  }
+}
 function createSession() {
   return {
+    sessionId: null,
     calibration: null,
     screeningStopped: false,
     age: null,

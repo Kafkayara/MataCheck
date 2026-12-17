@@ -1390,7 +1390,89 @@
     break-inside: avoid;
   }
 }
+
+#mata #session-id {
+  overflow-wrap: anywhere;
+  font-size: 0.92em;
+}
+#mata .evaluation-options {
+  border-block: 1px solid var(--mc-line);
+  padding: 22px 0;
+  margin-block: 24px;
+}
+#mata .evaluation-options h2 {
+  margin: 0;
+}
+#mata .evaluation-options .actions {
+  margin-bottom: 0;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  #mata #session-report p,
+  #mata #session-report li,
+  #mata #session-report .trial-time {
+    max-width: none;
+    font-size: 10pt;
+    line-height: 1.32;
+    margin: 5pt 0;
+  }
+  #mata #session-report h1 {
+    margin: 5pt 0;
+    font-size: 20pt;
+  }
+  #mata #session-report h2 {
+    margin: 8pt 0 4pt;
+    font-size: 13pt;
+  }
+  #mata #session-report .results {
+    margin: 6pt 0;
+  }
+  #mata #session-report .results div {
+    padding: 6pt;
+    font-size: 11pt;
+  }
+  #mata #session-report .results strong {
+    font-size: 15pt;
+  }
+  #mata #session-report .response-log {
+    margin: 6pt 0;
+    align-items: start;
+  }
+  #mata #session-report .response-log section {
+    padding: 6pt;
+  }
+  #mata #session-report .response-log li {
+    padding: 2pt 0;
+  }
+  #mata #session-report .response-log ol {
+    margin: 4pt 0;
+    padding-left: 16pt;
+  }
+  #mata #session-report .response-counts {
+    margin: 4pt 0;
+    font-size: 10pt;
+  }
+  #mata #session-report .response-counts div {
+    padding: 1pt 0;
+  }
+  #mata #session-report #session-quality {
+    break-before: page;
+    break-inside: auto;
+  }
+  #mata #session-report .note,
+  #mata #session-report #session-coverage {
+    font-size: 10pt;
+    line-height: 1.32;
+    margin: 6pt 0;
+    padding: 6pt;
+    max-width: none;
+  }
+}
 </style>
+
 
 
 
@@ -1429,8 +1511,18 @@
   SWITCH: 7,
   CALIBRATION: 8,
 });
+function newSessionId() {
+  try {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(12));
+    return 'mc-' + Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+  } catch {
+    // Local TXT and print remain usable without a random identifier.
+    return null;
+  }
+}
 function createSession() {
   return {
+    sessionId: null,
     calibration: null,
     screeningStopped: false,
     age: null,
@@ -1814,6 +1906,144 @@ function eyeGuide(activeEye) {
 }
 
 ;
+// Explicit allowlist: do not serialize the form, timestamps, or display snapshot.
+function evaluationData(state, answers, version) {
+  const count = (value) => Number.isSafeInteger(value) && value >= 0;
+  const directions = ['kanan', 'bawah', 'kiri', 'atas'];
+  const modes = ['solo', 'helper'];
+  const resets = state.qualityResets;
+  if (
+    !/^mc-[a-f0-9]{24}$/.test(state.sessionId) ||
+    !/^\d+\.\d+\.\d+$/.test(version) ||
+    typeof state.sessionId !== 'string' ||
+    typeof version !== 'string' ||
+    !Number.isFinite(Date.parse(state.startedAt)) ||
+    !Number.isFinite(Date.parse(state.completedAt)) ||
+    state.condition !== 'no' ||
+    state.consent !== true ||
+    (state.distance !== null && (!Number.isFinite(state.distance?.mm) || state.distance.mm <= 0)) ||
+    (state.calibration !== null &&
+      state.calibration?.status !== 'skipped' &&
+      !hasVerifiedScale(state.calibration)) ||
+    state.screeningStopped ||
+    !modes.includes(state.mode) ||
+    !Array.isArray(answers) ||
+    answers.length !== 2 ||
+    !Array.isArray(answers[0]) ||
+    !Array.isArray(answers[1]) ||
+    !Array.isArray(state.interruptions) ||
+    state.interruptions.length !== 2 ||
+    ![...state.interruptions, resets?.display, resets?.position, resets?.correction].every(count)
+  )
+    return null;
+
+  const total = answers[0].length + answers[1].length;
+  const incomplete = total < 6;
+  if (state.endedEarly !== incomplete || (answers[1].length && answers[0].length !== 3)) return null;
+  const eyes = [];
+  for (const [eye, records] of answers.entries()) {
+    if (records.length > 3) return null;
+    const trials = [];
+    for (const [index, record] of records.entries()) {
+      if (
+        !record ||
+        record.eye !== eye ||
+        record.trialNumber !== index + 1 ||
+        !Number.isInteger(record.direction) ||
+        record.direction < 0 ||
+        record.direction > 3 ||
+        state.directions?.[eye]?.[index] !== record.direction ||
+        !(directions.includes(record.answer) || record.answer === 'tidak terlihat') ||
+        !(record.activeMs === null || count(record.activeMs)) ||
+        !count(record.pauses)
+      )
+        return null;
+      trials.push({
+        number: record.trialNumber,
+        symbol: directions[record.direction],
+        response: record.answer,
+        activeMs: record.activeMs,
+        pauses: record.pauses,
+      });
+    }
+    eyes.push({
+      eye: eye === 0 ? 'kanan' : 'kiri',
+      interruptions: state.interruptions[eye],
+      ...describeEye(records),
+      trials,
+    });
+  }
+  return {
+    schemaVersion: 1,
+    appVersion: version,
+    sessionId: state.sessionId,
+    purpose: 'Simulasi tanpa penilaian klinis',
+    mode: state.mode,
+    status: state.endedEarly ? 'partial' : 'complete',
+    totalResponses: total,
+    rulerMatched: state.calibration?.status === 'valid',
+    distanceRecorded: !!state.distance,
+    resets: { display: resets.display, position: resets.position, correction: resets.correction },
+    eyes,
+  };
+}
+
+// Validated fields contain no CSV delimiters. Each eye gets a summary even with zero responses.
+function evaluationCsv(data) {
+  const common = {
+    schema_version: data.schemaVersion,
+    app_version: data.appVersion,
+    session_id: data.sessionId,
+    purpose: data.purpose,
+    mode: data.mode,
+    status: data.status,
+    total_responses: data.totalResponses,
+    ruler_matched: data.rulerMatched,
+    distance_recorded: data.distanceRecorded,
+    resets_display: data.resets.display,
+    resets_position: data.resets.position,
+    resets_correction: data.resets.correction,
+  };
+  const rows = [];
+  for (const eye of data.eyes) {
+    const summary = {
+      ...common,
+      eye: eye.eye,
+      interruptions: eye.interruptions,
+      directions: eye.directions,
+      unseen: eye.unseen,
+      missing: eye.missing,
+      complete: eye.complete,
+    };
+    rows.push({
+      ...summary,
+      row_type: 'eye',
+      trial: null,
+      symbol: null,
+      response: null,
+      active_ms: null,
+      pauses: null,
+    });
+    for (const trial of eye.trials) {
+      rows.push({
+        ...summary,
+        row_type: 'trial',
+        trial: trial.number,
+        symbol: trial.symbol,
+        response: trial.response,
+        active_ms: trial.activeMs,
+        pauses: trial.pauses,
+      });
+    }
+  }
+  const keys = Object.keys(rows[0]);
+  return (
+    [keys.join(','), ...rows.map((row) => keys.map((key) => row[key] ?? '').join(','))].join('\r\n') +
+    '\r\n'
+  );
+}
+
+;
 function homeView(action) {
   return /* HTML */ `<div class="grid">
     <section>
@@ -1871,7 +2101,7 @@ function screeningView(action) {
       ><input id="consent" type="checkbox" />Saya memahami bahwa ini simulasi, bukan ukuran kacamata atau
       pemeriksaan kesehatan mata.</label
     >
-    <p class="helper">Catatan sesi dan unduhan memuat jawaban serta waktu aktif per simbol. Data sesi tetap di tab ini sampai dihapus atau dimuat ulang.</p>
+    <p class="helper">Catatan sesi dan unduhan memuat ID acak, jawaban serta waktu aktif per simbol. Data sesi tetap di tab ini sampai dihapus atau dimuat ulang.</p>
     <p id="screening-status" role="status" class="helper"></p>
     <div class="actions">
       ${action(PageId.HOME, 'Kembali', false)}<button class="primary" id="next" data-go="2" disabled>
@@ -2102,12 +2332,14 @@ function reportView({
   correctionLabel,
   qualityResetView,
 }) {
+  const evaluation = evaluationData(formState,answers,APP_VERSION);
   return /* HTML */ `<article id="session-report">
       <div class="kicker">
         ${formState.endedEarly ? 'Sesi dihentikan / Belum lengkap' : 'Sesi selesai / Ringkasan simulasi'}
       </div>
       <h1 tabindex="-1">Catatan percobaanmu.</h1>
       <div id="session-metadata">
+        <p>ID sesi <code id="session-id">${evaluation?.sessionId ?? 'Tidak tersedia'}</code></p>
         <p>
           Mulai:
           <time id="session-start" datetime="${formState.startedAt ?? ''}"
@@ -2194,6 +2426,11 @@ function reportView({
       File disimpan di perangkatmu. Hapus sesi tidak menghapus file yang sudah diunduh. Untuk PDF, pilih
       Simpan sebagai PDF di dialog cetak jika tersedia.
     </p>
+    <section class="evaluation-options" aria-labelledby="evaluation-title">
+      <h2 id="evaluation-title">Data evaluasi</h2>
+      <p id="evaluation-help">CSV untuk tabel, JSON untuk pengolahan data. Keduanya memuat ID acak, mode, kondisi sesi, jawaban dan waktu aktif. Usia, jam sesi, dan angka jarak tidak disertakan. ID dapat menghubungkan berkas dari sesi yang sama.</p>
+      ${evaluation ? '<div class="actions"><button id="download-csv" aria-describedby="evaluation-help">Unduh CSV</button><button id="download-json" aria-describedby="evaluation-help">Unduh JSON</button></div>' : '<p role="alert">Data tidak konsisten atau ID sesi tidak tersedia. Ekspor CSV dan JSON dinonaktifkan.</p>'}
+    </section>
     <p id="export-status" role="status"></p>
     <div class="actions">
       ${action(PageId.HOME, 'Kembali ke beranda', false)}<button class="primary" id="restart">
@@ -2321,7 +2558,7 @@ function calibrationView(c) {
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.21.0';
+  const APP_VERSION = '0.22.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -3010,6 +3247,7 @@ function calibrationView(c) {
     answers = [[], []];
     lastPointerAnswerAt = -Infinity;
     heldKeys.clear();
+    if (target === PageId.SCREENING) formState.sessionId = newSessionId();
     formState.startedAt = target === 1 ? new Date().toISOString() : null;
     go(target);
   }
@@ -3116,16 +3354,31 @@ function calibrationView(c) {
       }
       return;
     }
-    if (kind !== 'text') return;
+    if (!['text', 'json', 'csv'].includes(kind)) return;
     let url, link;
     try {
-      const text =
-        'MataCheck - Catatan simulasi\nBukan pemeriksaan mata atau resep.\n\n' +
-        main.querySelector('#session-report').innerText;
-      url = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' }));
+      let content, type, filename;
+      if (kind === 'text') {
+        content =
+          '\uFEFFMataCheck - Catatan simulasi\nBukan pemeriksaan mata atau resep.\n\n' +
+          main.querySelector('#session-report').innerText;
+        type = 'text/plain';
+        filename = 'MataCheck-catatan-simulasi.txt';
+      } else {
+        const data = evaluationData(formState, answers, APP_VERSION);
+        if (!data) {
+          status.textContent =
+            'Data evaluasi tidak konsisten atau ID sesi tidak tersedia. Gunakan catatan teks.';
+          return;
+        }
+        content = kind === 'json' ? JSON.stringify(data, null, 2) : '\uFEFF' + evaluationCsv(data);
+        type = kind === 'json' ? 'application/json' : 'text/csv';
+        filename = 'MataCheck-' + data.sessionId + '.' + kind;
+      }
+      url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
       link = document.createElement('a');
       link.href = url;
-      link.download = 'MataCheck-catatan-simulasi.txt';
+      link.download = filename;
       document.body.append(link);
       link.click();
       status.textContent = 'Permintaan unduh dikirim ke browser. Periksa folder unduhanmu.';
@@ -3140,6 +3393,8 @@ function calibrationView(c) {
     const button = e.target.closest('button');
     if (!button || button.disabled) return;
     if (button.id === 'download-summary') exportSummary('text');
+    if (button.id === 'download-json') exportSummary('json');
+    if (button.id === 'download-csv') exportSummary('csv');
     if (button.id === 'print-summary') exportSummary('print');
   });
   // SUMMARY EXPORT END

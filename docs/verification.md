@@ -1,5 +1,13 @@
 # Verifikasi MataCheck
 
+## v0.22.0 | 17 Desember 2026
+
+- Basis d6f7859. Build preview, npm test, persiapan fixture dan git diff --check lulus. Server 127.0.0.1 mengirim delapan aset sesuai sumber. Chrome lokal keluar dengan kode 2147483651 sebelum skenario berjalan.
+- Edge headless lulus 814 assertion masing-masing pada 1366x768, 768x1024, 375x812, 320x568 dan 812x375 (4.070 total). Penjaga privasi dan pemuatan ulang sesi parsial lulus.
+- Tes Node mencakup 0 sampai 6 respons, pergantian ID, kegagalan pembangkit ID, data tidak konsisten, kolom yang dikecualikan dan waktu kosong vs nol. Fixture menangkap isi Blob TXT/JSON/CSV dan membandingkannya dengan laporan. Dialog penyimpanan tidak dijalankan.
+- Edge headless mencetak tiga PDF A4 dari sesi sintetis dengan 0, 4 dan 6 respons. Ekstraksi teks mengonfirmasi jumlah baris waktu aktif dan ketiadaan tombol unduh. Keenam halaman diperiksa secara visual. Tiap contoh memuat pengamatan di halaman pertama dan kualitas serta batasan di halaman kedua.
+- BELUM DIUJI dengan peserta, pembaca layar, penggaris fisik, dialog unduhan dan pencetakan interaktif atau perangkat lain. Produksi, CI dan validasi klinis belum diverifikasi.
+
 ## v0.21.0 | 17 Desember 2026
 
 - Basis bab74c5. Build preview, npm test, persiapan fixture dan git diff --check lulus. Chrome lokal berhenti dengan kode 2147483651 sebelum menjalankan skenario.

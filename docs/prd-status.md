@@ -1,6 +1,6 @@
 # Pemetaan implementasi terhadap PRD MataCheck v0.1
 
-Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Status kode: v0.21.0. Formulir kini menjelaskan syarat melanjutkan, dan progres memiliki label untuk teknologi bantu. Uji pemahaman pengguna dan pembaca layar masih diperlukan. Perubahan tampilan yang membatalkan kalibrasi juga menghapus konfirmasi kesiapan. Latihan mensyaratkan jawaban terakhir benar. Ukuran pratinjau penggaris dan ukuran demo dilaporkan terpisah. Cakupan pengukuran tetap sama. [Perbandingan lengkap](prd-comparison.md) memisahkan kebutuhan PRD, usulan teknis, dan keputusan prototipe. Status ini bukan persentase kesiapan klinis.
+Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Status kode: v0.22.0. Lihat [kriteria evaluasi](evaluation.md). Formulir kini menjelaskan syarat melanjutkan, dan progres memiliki label untuk teknologi bantu. Uji pemahaman pengguna dan pembaca layar masih diperlukan. Perubahan tampilan yang membatalkan kalibrasi juga menghapus konfirmasi kesiapan. Latihan mensyaratkan jawaban terakhir benar. Ukuran pratinjau penggaris dan ukuran demo dilaporkan terpisah. Cakupan pengukuran tetap sama. [Perbandingan lengkap](prd-comparison.md) memisahkan kebutuhan PRD, usulan teknis, dan keputusan prototipe. Status ini bukan persentase kesiapan klinis.
 
 | ID | Status | Sudah ada | Masih diperlukan |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Sta
 | FR-06 | Sebagian | Gangguan tab/fokus, perubahan tampilan/posisi/koreksi, pengulangan, reset, perlindungan klik ganda dan tombol ditahan | Uji perangkat nyata dan ketidakpastian kondisi; browser tidak mendeteksi semua perubahan monitor/posisi |
 | FR-07 | Sebagian | Empat bagian ringkasan dan alasan pengulangan persiapan; jumlah pilihan arah, jawaban Tidak terlihat dan soal belum dijawab per mata, penjelasan kelengkapan sesi parsial; tidak ada angka tebakan atau kesimpulan klinis | Hasil pengukuran dan tindak lanjut yang ditinjau; aturan kualitas final dan validasi metode |
 | FR-08 | Ditunda, fitur tambahan | Jalur manual tersedia; kamera tidak diminta | Kamera pendamping, izin/penolakan, pengujian posisi dan penghentian stream belum diimplementasikan |
-| FR-09 | Tambahan menurut PRD; terimplementasi untuk catatan simulasi | Unduh teks dan cetak/PDF berisi tanggal, kondisi, respons, durasi aktif, kelengkapan dan batasan; label parsial ikut diekspor | Dialog unduh/cetak nyata dan layout PDF masih perlu pemeriksaan manual; bukan hasil pengukuran tervalidasi |
+| FR-09 | Tambahan menurut PRD; terimplementasi untuk catatan simulasi | Unduh teks dan cetak/PDF berisi tanggal, kondisi, respons, durasi aktif, kelengkapan dan batasan; label parsial ikut diekspor. JSON dan CSV tersedia untuk evaluasi | Tiga contoh PDF A4 otomatis telah diperiksa. Uji dialog interaktif dan perangkat nyata masih diperlukan |
 | FR-10 | Ditunda sesuai PRD | Hapus data sesi dalam memori | Riwayat opsional setelah MVP; tidak ada penyimpanan persisten saat ini |
 
 ## Kriteria penerimaan MVP

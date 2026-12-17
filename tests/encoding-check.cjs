@@ -5,7 +5,7 @@ for (const name of [
   'session.js',
   'calibration.js',
   'stimulus.js',
-  'views.js',
+  'evaluation.js', 'views.js',
   'app.js',
   'index.html',
   'styles.css',

@@ -32,7 +32,7 @@ try {
   assert.notEqual(run().status, 0, 'Out-of-order scripts must fail');
   for (const anchor of [
     '<link rel="stylesheet" href="styles.css" />',
-    ...['session.js', 'calibration.js', 'stimulus.js', 'views.js', 'app.js'].map(
+    ...['session.js', 'calibration.js', 'stimulus.js', 'evaluation.js', 'views.js', 'app.js'].map(
       (name) => '<script src="' + name + '" defer></script>',
     ),
     '</body>',

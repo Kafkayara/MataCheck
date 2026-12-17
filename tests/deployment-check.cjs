@@ -7,7 +7,7 @@ assert.equal(config.outputDirectory, 'public', 'Only public/ may be deployed');
 const files = fs.readdirSync(path.join(root, 'public')).sort();
 assert.deepEqual(
   files,
-  ['app.js', 'calibration.js', 'index.html', 'session.js', 'stimulus.js', 'styles.css', 'views.js'],
+  ['app.js', 'calibration.js', 'evaluation.js', 'index.html', 'session.js', 'stimulus.js', 'styles.css', 'views.js'],
   'Review new public files before deployment',
 );
 const allRoutes = config.headers.find((rule) => rule.source === '/(.*)');

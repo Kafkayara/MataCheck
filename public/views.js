@@ -55,7 +55,7 @@ function screeningView(action) {
       ><input id="consent" type="checkbox" />Saya memahami bahwa ini simulasi, bukan ukuran kacamata atau
       pemeriksaan kesehatan mata.</label
     >
-    <p class="helper">Catatan sesi dan unduhan memuat jawaban serta waktu aktif per simbol. Data sesi tetap di tab ini sampai dihapus atau dimuat ulang.</p>
+    <p class="helper">Catatan sesi dan unduhan memuat ID acak, jawaban serta waktu aktif per simbol. Data sesi tetap di tab ini sampai dihapus atau dimuat ulang.</p>
     <p id="screening-status" role="status" class="helper"></p>
     <div class="actions">
       ${action(PageId.HOME, 'Kembali', false)}<button class="primary" id="next" data-go="2" disabled>
@@ -286,12 +286,14 @@ function reportView({
   correctionLabel,
   qualityResetView,
 }) {
+  const evaluation = evaluationData(formState,answers,APP_VERSION);
   return /* HTML */ `<article id="session-report">
       <div class="kicker">
         ${formState.endedEarly ? 'Sesi dihentikan / Belum lengkap' : 'Sesi selesai / Ringkasan simulasi'}
       </div>
       <h1 tabindex="-1">Catatan percobaanmu.</h1>
       <div id="session-metadata">
+        <p>ID sesi <code id="session-id">${evaluation?.sessionId ?? 'Tidak tersedia'}</code></p>
         <p>
           Mulai:
           <time id="session-start" datetime="${formState.startedAt ?? ''}"
@@ -378,6 +380,11 @@ function reportView({
       File disimpan di perangkatmu. Hapus sesi tidak menghapus file yang sudah diunduh. Untuk PDF, pilih
       Simpan sebagai PDF di dialog cetak jika tersedia.
     </p>
+    <section class="evaluation-options" aria-labelledby="evaluation-title">
+      <h2 id="evaluation-title">Data evaluasi</h2>
+      <p id="evaluation-help">CSV untuk tabel, JSON untuk pengolahan data. Keduanya memuat ID acak, mode, kondisi sesi, jawaban dan waktu aktif. Usia, jam sesi, dan angka jarak tidak disertakan. ID dapat menghubungkan berkas dari sesi yang sama.</p>
+      ${evaluation ? '<div class="actions"><button id="download-csv" aria-describedby="evaluation-help">Unduh CSV</button><button id="download-json" aria-describedby="evaluation-help">Unduh JSON</button></div>' : '<p role="alert">Data tidak konsisten atau ID sesi tidak tersedia. Ekspor CSV dan JSON dinonaktifkan.</p>'}
+    </section>
     <p id="export-status" role="status"></p>
     <div class="actions">
       ${action(PageId.HOME, 'Kembali ke beranda', false)}<button class="primary" id="restart">

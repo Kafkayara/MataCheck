@@ -52,7 +52,7 @@ Preview dihasilkan otomatis. Jangan mengedit `MataCheck-Preview.html` langsung. 
 - Kalibrasi penggaris dan catatan jarak bersifat opsional untuk demo. Ambang kalibrasi yang ada adalah toleransi rekayasa, bukan validasi klinis.
 - Interupsi, perubahan tampilan, posisi, atau koreksi dapat membatalkan kesiapan dan respons sesuai aturan di aplikasi. Respons yang dibuang tidak muncul di ringkasan.
 - Catatan sesi memisahkan Pengamatan, Kualitas sesi, Makna catatan, dan Tindak lanjut. Sesi parsial diberi peringatan dan tidak menghasilkan kesimpulan.
-- TXT dan cetak/PDF memakai isi ringkasan. Dialog cetak dan file nyata perlu diuji manual.
+- TXT dan cetak/PDF memakai isi ringkasan lengkap. CSV dan JSON tidak memuat usia, tanggal, jam, nilai jarak atau data mentah kalibrasi.
 - Data sesi hanya berada di memori tab. Refresh, tutup tab, atau sesi baru menghapus data. File yang sudah diunduh tetap ada.
 
 ## Aturan kerja penting
@@ -68,7 +68,7 @@ Preview dihasilkan otomatis. Jangan mengedit `MataCheck-Preview.html` langsung. 
 
 ## Keadaan kerja terakhir yang tercatat
 
-Versi lokal **v0.21.0** melanjutkan commit `bab74c5`. Catatan per mata memisahkan pilihan arah, jawaban **Tidak terlihat**, dan soal yang belum dijawab. Setiap respons memuat arah simbol, jawaban, waktu aktif dalam milidetik, dan jumlah jeda manual bila ada. Catatan parsial hanya memuat respons yang diterima. Data ini ikut dalam ekspor TXT dan tampilan cetak.
+Versi lokal **v0.22.0** melanjutkan commit `d6f7859`. Pada ringkasan, pilih **Unduh CSV** atau **Unduh JSON** untuk data evaluasi dengan ID acak per sesi. Baca [panduan evaluasi dan kriteria MVP](docs/evaluation.md) sebelum menggabungkan data. ID dapat menghubungkan beberapa berkas dari satu sesi. Simpan hasil di luar repositori. Catatan per mata memisahkan pilihan arah, jawaban **Tidak terlihat**, dan soal yang belum dijawab. Setiap respons memuat arah simbol, jawaban, waktu aktif dalam milidetik, dan jumlah jeda manual bila ada. Catatan parsial hanya memuat respons yang diterima. Data ini ikut dalam ekspor TXT dan tampilan cetak.
 
 Waktu aktif dihitung sejak aplikasi menyiapkan simbol hingga menerima jawaban, dikurangi jeda manual. Waktu mencakup penggunaan perangkat dan masukan pendamping. Durasi serta jumlah jawaban tidak menilai ketajaman penglihatan. Rincian ada di [panduan catatan sesi](docs/summary-export-plan.md).
 
@@ -78,11 +78,11 @@ Latihan dan demo per mata tetap 120 piksel CSS. Respons ditolak bila SVG hilang,
 
 Lihat [panduan kalibrasi](docs/calibration-implementation-plan.md) dan [templat pencatatan](docs/calibration-log-template.csv). Simpan salinan hasil pengujian di luar repositori.
 
-Skrip klasik dimuat berurutan dengan atribut `defer`. `session.js` memuat status awal, validasi input, dan aturan navigasi. `calibration.js` menangani model penggaris. `stimulus.js` menghasilkan simbol, panduan mata, dan catatan respons. `views.js` memuat template layar. `app.js` menghubungkan DOM, interaksi, dan siklus sesi. Saat menambah aset, periksa urutan di `public/index.html`, server lokal, pembuat preview, dan tes deployment.
+Skrip klasik dimuat berurutan dengan atribut `defer`. `session.js` memuat status awal, validasi input, dan aturan navigasi. `calibration.js` menangani model penggaris. `stimulus.js` menghasilkan simbol, panduan mata, dan catatan respons. `evaluation.js` memeriksa dan menyusun ekspor terstruktur. `views.js` memuat template layar. `app.js` menghubungkan DOM, interaksi, dan siklus sesi. Saat menambah aset, periksa urutan di `public/index.html`, server lokal, pembuat preview, dan tes deployment.
 
-Edge lokal lulus 684 pemeriksaan pada masing-masing dari lima ukuran layar (3.420 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
+Edge lokal lulus 814 pemeriksaan pada masing-masing dari lima ukuran layar (4.070 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
 
-Uji fisik, kalibrasi penggaris pada perangkat nyata, meteran, dialog unduh/cetak nyata, PDF tersimpan, audit Network/storage produksi, keyboard fisik, dan uji pengguna tetap **BELUM DIUJI** menurut bukti yang tersedia saat serah-terima.
+Tiga PDF sintetis dari Edge headless sudah diperiksa. Kalibrasi penggaris pada perangkat nyata, meteran, dialog unduh/cetak interaktif, audit Network/storage produksi, keyboard fisik, dan uji pengguna tetap **BELUM DIUJI** menurut bukti yang tersedia saat serah-terima.
 
 ## Pekerjaan berikutnya
 

@@ -1,6 +1,10 @@
-# Uji penerimaan dan penggunaan MataCheck v0.21.0
+# Uji penerimaan dan penggunaan MataCheck v0.22.0
 
 Panduan ini mengikuti [status PRD](prd-status.md), terutama FR-03 sampai FR-07 dan FR-09/10. Semua hasil adalah penerimaan prototipe, bukan pengukuran ketajaman, diagnosis, resep, atau validasi klinis. Angka kalibrasi di bawah sudah ada pada aplikasi dan hanya merupakan toleransi rekayasa.
+
+## Evaluasi terstruktur v0.22.0
+
+**BELUM DIUJI dengan pengguna.** Ikuti [panduan evaluasi](evaluation.md). Gunakan data contoh untuk sesi dengan 0, 4 dan 6 respons. Minta penguji memilih format yang sesuai untuk membaca laporan dan mengolah data. Periksa apakah penguji bisa membedakan ringkasan mata dari baris jawaban, membedakan waktu nol dari waktu kosong, dan menjelaskan mengapa ID tidak boleh dipakai untuk mengenali orang. Catat kendala, bantuan yang dibutuhkan dan perbedaan hasil cetak. Ulangi pada dua mode dan perangkat berbeda.
 
 ## Catatan respons v0.21.0
 

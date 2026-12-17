@@ -42,7 +42,7 @@
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.21.0';
+  const APP_VERSION = '0.22.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -731,6 +731,7 @@
     answers = [[], []];
     lastPointerAnswerAt = -Infinity;
     heldKeys.clear();
+    if (target === PageId.SCREENING) formState.sessionId = newSessionId();
     formState.startedAt = target === 1 ? new Date().toISOString() : null;
     go(target);
   }
@@ -837,16 +838,31 @@
       }
       return;
     }
-    if (kind !== 'text') return;
+    if (!['text', 'json', 'csv'].includes(kind)) return;
     let url, link;
     try {
-      const text =
-        'MataCheck - Catatan simulasi\nBukan pemeriksaan mata atau resep.\n\n' +
-        main.querySelector('#session-report').innerText;
-      url = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' }));
+      let content, type, filename;
+      if (kind === 'text') {
+        content =
+          '\uFEFFMataCheck - Catatan simulasi\nBukan pemeriksaan mata atau resep.\n\n' +
+          main.querySelector('#session-report').innerText;
+        type = 'text/plain';
+        filename = 'MataCheck-catatan-simulasi.txt';
+      } else {
+        const data = evaluationData(formState, answers, APP_VERSION);
+        if (!data) {
+          status.textContent =
+            'Data evaluasi tidak konsisten atau ID sesi tidak tersedia. Gunakan catatan teks.';
+          return;
+        }
+        content = kind === 'json' ? JSON.stringify(data, null, 2) : '\uFEFF' + evaluationCsv(data);
+        type = kind === 'json' ? 'application/json' : 'text/csv';
+        filename = 'MataCheck-' + data.sessionId + '.' + kind;
+      }
+      url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
       link = document.createElement('a');
       link.href = url;
-      link.download = 'MataCheck-catatan-simulasi.txt';
+      link.download = filename;
       document.body.append(link);
       link.click();
       status.textContent = 'Permintaan unduh dikirim ke browser. Periksa folder unduhanmu.';
@@ -861,6 +877,8 @@
     const button = e.target.closest('button');
     if (!button || button.disabled) return;
     if (button.id === 'download-summary') exportSummary('text');
+    if (button.id === 'download-json') exportSummary('json');
+    if (button.id === 'download-csv') exportSummary('csv');
     if (button.id === 'print-summary') exportSummary('print');
   });
   // SUMMARY EXPORT END

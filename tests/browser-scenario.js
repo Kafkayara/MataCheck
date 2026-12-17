@@ -29,6 +29,31 @@
       const warning=find('#incomplete-session');
       if(warning)assert(contents.includes(warning.innerText),'Export lost incomplete-session warning');
       assert(!report.querySelector('button'),'Export report contains controls');
+      const id=find('#session-id').textContent;
+      assert(/^mc-[a-f0-9]{24}$/.test(id),'Invalid session ID');
+      click('#download-json');
+      const data=JSON.parse(contents);
+      assert(data.sessionId===id && filename==='MataCheck-'+id+'.json','JSON identifier mismatch');
+      assert(data.totalResponses===expectedResponses && data.status===(expectedResponses===6?'complete':'partial'),'Wrong export status');
+      assert(!/ageInput|startedAt|completedAt|snapshot|distanceMm|correctionLabel/.test(contents) && !Object.hasOwn(data,'age'),'Private details exported');
+      click('#download-csv');
+      assert(filename==='MataCheck-'+id+'.csv' && contents.startsWith('\uFEFF'),'CSV filename or BOM missing');
+      const [columns,...rows]=contents.slice(1).trimEnd().split('\r\n').map(line=>line.split(','));
+      const field=(row,name)=>row[columns.indexOf(name)];
+      assert(rows.length===expectedResponses+2 && rows.every(row=>field(row,'session_id')===id && row.length===columns.length),'Invalid CSV layout');
+      const displayed=[...report.querySelectorAll('.response-log li')];
+      let position=0;
+      for(const eye of data.eyes){
+        const group=rows.filter(row=>field(row,'eye')===eye.eye);
+        assert(group.length===eye.trials.length+1 && field(group[0],'row_type')==='eye' && Number(field(group[0],'missing'))===eye.missing,'CSV eye summary mismatch');
+        for(const t of eye.trials){
+          const row=group[t.number], visible=displayed[position++];
+          assert(field(row,'symbol')===t.symbol && field(row,'response')===t.response && field(row,'active_ms')===String(t.activeMs??''),'CSV trial mismatch');
+          assert(visible.querySelector('.trial-symbol strong').textContent.toLowerCase()===t.symbol && visible.querySelector('.trial-response strong').textContent.toLowerCase()===t.response,'JSON differs from report');
+        }
+      }
+      assert(position===expectedResponses,'Structured export lost responses');
+
     }finally{window.Blob=OriginalBlob;HTMLAnchorElement.prototype.click=originalClick;}
   };
   const eyeGuide = active => {
@@ -237,6 +262,7 @@
     assert(!find('#incomplete-session'),'Completed helper session marked incomplete');
     assert(!find('#end-session'),'Completed session still offers early stop');
     verifyTextExport(6);
+    const firstSessionId=find('#session-id').textContent;
     const frozenReport=find('#session-report').innerText;
     for(const target of [1,2,3,4,6,7,8]){attempt(target);screen(5);}
     assert(find('#session-report').innerText===frozenReport,'Completed report changed after rejected navigation');
@@ -387,6 +413,7 @@
     click('[data-practice="kanan"]');click('#next');click('#ready');
     for(let i=0;i<3;i++)click('[data-answer="atas"]');
     check('#switch-eye');click('#next');click('[data-answer="kiri"]');click('#end-session');screen(5);fit();
+    assert(find('#session-id').textContent!==firstSessionId,'Restart reused session ID');
     assert(find('#incomplete-session'),'Partial session warning missing');
     assert(!find('#quality-resets li'),'New session retained old quality resets');
     assert(find('#session-metadata').textContent.includes('Dihentikan'),'Partial report mislabeled as completed');

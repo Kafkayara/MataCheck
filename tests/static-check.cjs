@@ -3,7 +3,7 @@ const fs = require('node:fs'),
   assert = require('node:assert/strict');
 const root = path.join(__dirname, '..', 'public');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
-  js = ['session.js', 'calibration.js', 'stimulus.js', 'views.js', 'app.js']
+  js = ['session.js', 'calibration.js', 'stimulus.js', 'evaluation.js', 'views.js', 'app.js']
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8'))
     .join('\n');
 new Function(js);

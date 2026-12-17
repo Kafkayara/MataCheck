@@ -1,5 +1,9 @@
 # Ringkasan portabel dan pemulihan kesiapan
 
+## Ekspor terstruktur v0.22.0
+
+TXT dan cetak tetap mengikuti laporan yang terlihat. JSON dan CSV memakai data yang dipilih dari sesi selesai atau dihentikan. Keduanya memiliki ID acak yang sama selama sesi tersebut. Lihat [skema dan pemeriksaan](evaluation.md). Bila ID tidak tersedia atau data bertentangan, aplikasi menonaktifkan ekspor terstruktur. TXT dan cetak tetap dapat digunakan.
+
 ## Catatan deskriptif v0.21.0
 
 Satu respons menyimpan indeks mata, nomor soal, arah simbol saat dijawab, jawaban, durasi aktif dan jumlah jeda manual. Data hanya berada dalam sesi browser dan salinan yang dibuat pengguna. Perubahan urutan simbol setelahnya tidak boleh mengubah pasangan yang sudah dicatat.

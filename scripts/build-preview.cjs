@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, 'public', name), 'utf8');
 let source = read('index.html');
-const scripts = ['session.js', 'calibration.js', 'stimulus.js', 'views.js', 'app.js'];
+const scripts = ['session.js', 'calibration.js', 'stimulus.js', 'evaluation.js', 'views.js', 'app.js'];
 const tags = scripts.map((name) => '<script src="' + name + '" defer></script>');
 for (const anchor of ['<link rel="stylesheet" href="styles.css" />', ...tags, '</body>']) {
   assert.equal(source.split(anchor).length, 2, 'Template preview harus memuat tepat satu: ' + anchor);
