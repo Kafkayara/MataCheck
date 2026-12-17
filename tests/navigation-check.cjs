@@ -1,16 +1,14 @@
-const fs = require('node:fs');
-const path = require('node:path');
+const {section,contextWithSession}=require('./app-context.cjs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 // Exercise the real guard with isolated session state, without claiming DOM coverage.
-const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const guard = source.match(/function canEnter\(n\)\{.*?\}(?=\s*function go)/s);
+const guard = section('GUARD');
 assert(guard, 'Navigation guard not found');
 const state = { directions:[[],[]], condition: null, consent: false, setup: [false, false] };
 const answers = [[], []];
-const context = vm.createContext({ formState: state, answers });
-vm.runInContext(guard[0], context);
+const context = contextWithSession({ formState: state, answers });
+vm.runInContext(guard, context);
 const canEnter = n => context.canEnter(n);
 for (const n of [-1, 9, 1.5, NaN, Infinity, undefined, null, '2']) {
   assert.equal(canEnter(n), false, `Invalid screen accepted: ${String(n)}`);
@@ -42,7 +40,7 @@ answers[1].push('atas'); assert.equal(canEnter(5), true);
 state.consent = false; assert.equal(canEnter(5), false);
 console.log('PASS: invalid screens, symptoms, consent, preparation and both-eye prerequisites');
 
-const navigate = source.match(/function go\(n\)\{.*?\}(?=\s*const solo)/s)[0];
+const navigate = section('NAVIGATION');
 Object.assign(context, { page: 7, q: 0, ready: false, paused: false,
   newDirections:()=>[0,1,2], render() {}, checkCalibration() {}, main: { querySelector: () => ({ focus() {} }) } });
 vm.runInContext(navigate, context);

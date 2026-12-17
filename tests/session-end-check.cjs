@@ -1,10 +1,10 @@
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
+const {section,contextWithSession}=require('./app-context.cjs');
+const vm=require('node:vm'),assert=require('node:assert/strict');
 function session(page){
   const state={condition:'no',consent:true,mode:'solo',setup:[true,true],practiced:page!==6,switched:page===4,endedEarly:false,directions:[[0,1,2],[0]],calibration:{status:'valid'},distance:{mm:1500},correction:'glasses',interruptions:[0,0],qualityResets:{display:2,position:1,correction:1}};
-  const ctx=vm.createContext({formState:state,page,q:1,ready:[3,4].includes(page),paused:false,interrupted:false,answers:page===6?[[],[]]:page===3?[['atas'],[]]:[['atas','kanan','kiri'],page===4?['bawah']:[]],heldKeys:new Set(['p']),checkCalibration(){},render(){},newDirections:()=>[0,1,2],main:{querySelector:()=>({focus(){}})},root:{addEventListener(){}}});
-  vm.runInContext(source.match(/function canEnter\(n\)\{[\s\S]*?(?=const solo)/)[0],ctx);
-  vm.runInContext(source.match(/\/\/ SESSION END START([\s\S]*?)\/\/ SESSION END END/)[1],ctx);
+  const ctx=contextWithSession({formState:state,page,q:1,ready:[3,4].includes(page),paused:false,interrupted:false,answers:page===6?[[],[]]:page===3?[['atas'],[]]:[['atas','kanan','kiri'],page===4?['bawah']:[]],heldKeys:new Set(['p']),checkCalibration(){},render(){},newDirections:()=>[0,1,2],main:{querySelector:()=>({focus(){}})},root:{addEventListener(){}}});
+vm.runInContext(section('GUARD')+section('NAVIGATION'),ctx);
+  vm.runInContext(section('SESSION END'),ctx);
   return ctx;
 }
 for(const page of [3,4,6,7]){

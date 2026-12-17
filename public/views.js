@@ -1,0 +1,349 @@
+function homeView(action) {
+  return /* HTML */ `<div class="grid">
+    <section>
+      <div class="kicker">Satu langkah, satu instruksi</div>
+      <h1 tabindex="-1">Kenali alurnya.<br />Pelan-pelan,<br />satu mata dulu.</h1>
+      <p>
+        Coba sendiri dengan keyboard atau bersama pendamping yang memasukkan jawabanmu. Latihan dulu,
+        lalu tiga respons untuk setiap mata. Di akhir, lihat catatan jawaban sesi ini.
+      </p>
+      ${action(PageId.SCREENING, 'Mulai simulasi →')}
+      <p class="note smallprint">
+        Ini simulasi penglihatan, bukan pemeriksaan medis. Tidak menghasilkan resep atau diagnosis.
+      </p>
+    </section>
+    <aside>
+      <div class="poster" aria-hidden="true">
+        <div class="poster-title">LIHAT &middot; SEBUTKAN &middot; LANJUTKAN</div>
+        <div class="letter">E</div>
+        <div class="letter-row">E E E</div>
+        <div class="poster-caption">Ilustrasi simbol &mdash; bukan alat ukur</div>
+      </div>
+      <div class="prep-list">
+        <h2>Yang perlu kamu siapkan</h2>
+        <div class="row">01 &nbsp; Gunakan laptop atau komputer</div>
+        <div class="row">02 &nbsp; Pilih sendiri atau dengan pendamping</div>
+        <div class="row">03 &nbsp; Ikuti instruksi bergantian</div>
+      </div>
+    </aside>
+  </div>`;
+}
+
+function screeningView(action) {
+  return /* HTML */ `<div class="kicker">01 / Sebelum mulai</div>
+    <h1 tabindex="-1">Periksa kesiapanmu.</h1>
+    <p>Pilih kondisi untuk mencoba alur prototipe.</p>
+    <fieldset style="border:0;padding:0">
+      <legend>Apakah ada kehilangan penglihatan mendadak, nyeri mata berat, atau cedera mata?</legend>
+      <label class="check"
+        ><input type="radio" name="condition" value="no" />Tidak ada keluhan tersebut, lanjut mencoba
+        simulasi</label
+      ><label class="check"
+        ><input type="radio" name="condition" value="yes" />Ya, atau saya tidak yakin</label
+      >
+    </fieldset>
+    <div id="stop" role="alert" tabindex="-1" class="note" hidden>
+      Hentikan tes mandiri. Jangan gunakan simulasi untuk menilai keluhan; cari bantuan tenaga medis.
+      Sesi ini dihentikan dan respons sebelumnya dihapus. Jika jawaban dipilih keliru, mulai sesi baru
+      dan isi pemeriksaan awal kembali.
+    </div>
+    <label class="check"
+      ><input id="consent" type="checkbox" />Saya memahami bahwa ini simulasi, bukan ukuran kacamata atau
+      pemeriksaan kesehatan mata.</label
+    >
+    <div class="actions">
+      ${action(PageId.HOME, 'Kembali', false)}<button class="primary" id="next" data-go="2" disabled>
+        Lanjut ke persiapan →
+      </button>
+    </div>`;
+}
+
+function setupView({ action, solo, keyboardHelp }) {
+  return /* HTML */ `<div class="kicker">02 / Persiapan</div>
+    <h1 tabindex="-1">Atur tempatmu dulu.</h1>
+    <fieldset>
+      <legend>Bagaimana kamu ingin mencoba?</legend>
+      <label class="check"><input type="radio" name="mode" value="solo" />Coba sendiri</label
+      ><label class="check"><input type="radio" name="mode" value="helper" />Dengan pendamping</label>
+    </fieldset>
+    <div class="grid">
+      <section>
+        <h2>
+          ${solo() ? 'Lihat dan jawab sendiri.' : 'Laptop untuk melihat. Pendamping untuk menjawab.'}
+        </h2>
+        <p>
+          Letakkan laptop dengan stabil.
+          ${solo()
+            ? 'Kenali tombol panah sebelum menutup satu mata.'
+            : 'Pendamping memasukkan arah yang kamu sebutkan.'}
+        </p>
+        <label class="check"
+          ><input class="setup" type="checkbox" />Laptop siap dan layar terlihat tanpa pantulan
+          mengganggu.</label
+        ><label class="check"
+          ><input class="setup" type="checkbox" />${solo()
+            ? 'Saya siap menggunakan keyboard atau tombol layar sendiri.'
+            : 'Pendamping siap memasukkan jawaban.'}</label
+        >
+      </section>
+      <aside>
+        <h2>${solo() ? 'Cara mencoba sendiri' : 'Siapa melakukan apa?'}</h2>
+        ${solo()
+          ? '<p>Lihat simbol dan masukkan arah kaki E. Gunakan satu tangan untuk menutup mata tanpa menekannya dan tangan lain untuk menjawab. Buka kembali mata atau berhenti jika posisi tidak nyaman.</p><p>' +
+            keyboardHelp +
+            '</p>'
+          : '<ol><li><strong>Peserta:</strong> duduk menghadap layar dan sebutkan arah kaki huruf E.</li><li><strong>Pendamping:</strong> baca instruksi, lalu klik jawaban yang disebutkan peserta.</li><li>Jika perlu berhenti, gunakan tombol Jeda.</li></ol>'}
+      </aside>
+    </div>
+    <div class="note">
+      Tidak perlu mundur ke jarak tertentu pada demo ini. Jarak dan kalibrasi harus ditetapkan sebelum
+      tes sungguhan.
+    </div>
+    <div class="actions">
+      ${action(PageId.SCREENING, 'Kembali', false)}<button
+        id="next"
+        class="primary"
+        data-go="6"
+        disabled
+      >
+        Coba latihan menjawab →
+      </button>
+    </div>`;
+}
+
+function practiceView({ action, solo, practiceFeedback, formState }) {
+  return /* HTML */ `<div class="kicker">
+      ${solo() ? 'Latihan sendiri' : 'Latihan bersama pendamping'}
+    </div>
+    <h1 tabindex="-1">Kenali arah kaki huruf E.</h1>
+    <p>
+      Kaki adalah tiga garis pendek pada huruf E. Pada contoh ini, semuanya mengarah ke
+      <strong>kanan</strong>. Kedua mata boleh terbuka saat latihan.
+    </p>
+    <div class="grid">
+      <section>
+        <div class="symbol" aria-label="Contoh huruf E dengan kaki ke kanan">${demoSymbol(0)}</div>
+        <p>
+          ${solo()
+            ? 'Tekan panah kanan pada keyboard, atau klik tombol Kanan.'
+            : 'Peserta menyebut kanan. Pendamping menekan tombol Kanan.'}
+        </p>
+      </section>
+      <aside>
+        <h2>Coba masukkan jawaban</h2>
+        <div class="actions">
+          ${['Atas', 'Kiri', 'Kanan', 'Bawah']
+            .map((t) => '<button data-practice="' + t.toLowerCase() + '">' + t + '</button>')
+            .join('')}
+        </div>
+        <p id="practice-feedback" role="status">${practiceFeedback()}</p>
+      </aside>
+    </div>
+    <div class="actions">
+      ${action(PageId.SETUP, 'Kembali ke persiapan', false)}<button
+        id="next"
+        class="primary"
+        data-go="3"
+        ${formState.practiced ? '' : 'disabled'}
+      >
+        Siapkan mata kanan →
+      </button>
+    </div>`;
+}
+
+function switchEyeView(formState) {
+  return /* HTML */ `<div class="kicker">Mata kanan selesai</div>
+    <h1 tabindex="-1">Jeda dulu, lalu ganti mata.</h1>
+    <p>Tiga respons mata kanan sudah dicatat. Beristirahatlah sebelum melanjutkan.</p>
+    ${eyeGuide('kiri')}
+    <ol>
+      <li>Buka kembali mata kiri.</li>
+      <li>Tutup mata kanan dengan lembut tanpa menekannya.</li>
+      <li>Biarkan mata kiri terbuka untuk demo berikutnya.</li>
+    </ol>
+    <label class="check"
+      ><input id="switch-eye" type="checkbox" ${formState.switched ? 'checked' : ''} />Peserta siap: mata
+      kanan tertutup, mata kiri terbuka.</label
+    >
+    <div class="actions">
+      <button id="next" class="primary" data-go="4" ${formState.switched ? '' : 'disabled'}>
+        Mulai demo mata kiri →
+      </button>
+    </div>`;
+}
+
+function eyePreparationView({ eye, closed, solo, keyboardHelp, action }) {
+  return /* HTML */ `<div class="kicker">Demo mata ${eye}</div>
+    <h1 tabindex="-1">Sekarang, mata ${eye}.</h1>
+    <p>Tutup mata ${closed} dengan lembut, tanpa menekannya. Biarkan mata ${eye} terbuka.</p>
+    ${eyeGuide(eye)}
+    <aside>
+      <h2>${solo() ? 'Untuk kamu' : 'Untuk pendamping'}</h2>
+      <p>
+        ${solo()
+          ? keyboardHelp
+          : 'Minta peserta menyebutkan arah kaki huruf E. Masukkan jawaban tanpa petunjuk. Pilih Tidak terlihat jika peserta tidak dapat menyebutkan arahnya.'}
+      </p>
+    </aside>
+    <div class="actions">
+      ${action(PageId.SETUP, 'Kembali ke persiapan', false)}<button class="primary" id="ready">
+        Siap, mulai demo →
+      </button>
+    </div>`;
+}
+
+function trialView({ eye, closed, solo, formState, page, q, paused, interrupted }) {
+  return /* HTML */ `<div class="kicker">Mata ${eye} · Percobaan ${q + 1} dari 3 · Simulasi</div>
+    <h1 tabindex="-1">Ke arah mana?</h1>
+    <div class="grid">
+      <section>
+        <div class="symbol">
+          ${paused ? 'Sesi dijeda' : demoSymbol(formState.directions[page - 3][q])}
+        </div>
+        <p class="muted">
+          ${paused
+            ? 'Simbol disembunyikan sampai sesi dilanjutkan.'
+            : `Mata ${closed} tertutup. Sebutkan arah kaki huruf E.`}
+        </p>
+      </section>
+      <aside>
+        <h2>${solo() ? 'Masukkan jawabanmu' : 'Pendamping: masukkan jawaban'}</h2>
+        <div class="pad">
+          <span></span><button data-answer="atas" aria-label="Atas" ${paused ? 'disabled' : ''}>↑</button
+          ><span></span
+          ><button data-answer="kiri" aria-label="Kiri" ${paused ? 'disabled' : ''}>←</button
+          ><span></span
+          ><button data-answer="kanan" aria-label="Kanan" ${paused ? 'disabled' : ''}>→</button
+          ><span></span
+          ><button data-answer="bawah" aria-label="Bawah" ${paused ? 'disabled' : ''}>↓</button>
+        </div>
+        <div class="actions">
+          <button
+            data-answer="tidak terlihat"
+            aria-describedby="unseen-help"
+            ${paused ? 'disabled' : ''}
+          >
+            Tidak terlihat</button
+          ><button id="pause">${interrupted ? 'Ulangi mata ini' : paused ? 'Lanjutkan' : 'Jeda'}</button>
+        </div>
+        <p id="unseen-help" class="helper">
+          Pilih Tidak terlihat jika arah kaki E tidak dapat dikenali. Tidak perlu
+          menebak.${solo() ? ' Pintasan keyboard: N.' : ''}
+        </p>
+      </aside>
+    </div>`;
+}
+
+function reportView({
+  formState,
+  answers,
+  solo,
+  action,
+  formatSessionTime,
+  APP_VERSION,
+  calibrationLabel,
+  distanceLabel,
+  ageLabel,
+  correctionLabel,
+  qualityResetView,
+}) {
+  return /* HTML */ `<article id="session-report">
+      <div class="kicker">
+        ${formState.endedEarly ? 'Sesi dihentikan / Belum lengkap' : 'Sesi selesai / Ringkasan simulasi'}
+      </div>
+      <h1 tabindex="-1">Catatan percobaanmu.</h1>
+      <div id="session-metadata">
+        <p>
+          Mulai:
+          <time id="session-start" datetime="${formState.startedAt ?? ''}"
+            >${formatSessionTime(formState.startedAt)}</time
+          ><br />${formState.endedEarly ? 'Dihentikan' : 'Selesai'}:
+          <time id="session-end" datetime="${formState.completedAt ?? ''}"
+            >${formatSessionTime(formState.completedAt)}</time
+          >
+        </p>
+        <p class="helper">
+          Waktu mengikuti jam perangkat. MataCheck v${APP_VERSION} · Simulasi, bukan pemeriksaan mata.
+        </p>
+      </div>
+      <p>
+        ${formState.endedEarly
+          ? 'Sesi dihentikan sebelum kedua mata selesai. Catatan parsial ini bukan hasil pengukuran.'
+          : 'Kedua mata sudah menyelesaikan demo.'}
+        Mode ${solo() ? 'coba sendiri' : 'dengan pendamping'}. Berikut arah simbol dan respons yang
+        dicatat, sesuai urutan percobaan. Latihan awal tidak disertakan. Pasangan ini tidak dihitung
+        sebagai skor penglihatan.
+      </p>
+      <h2>Pengamatan</h2>
+      <div class="results" aria-live="polite">
+        <div>
+          Mata kanan<strong
+            >${answers[0].length ? answers[0].length + ' dari 3 respons' : '0 dari 3 respons'}</strong
+          >
+        </div>
+        <div>
+          Mata kiri<strong
+            >${answers[1].length ? answers[1].length + ' dari 3 respons' : '0 dari 3 respons'}</strong
+          >
+        </div>
+      </div>
+      <div class="grid response-log">
+        ${answers
+          .map(
+            (list, i) =>
+              `<section><h2>Catatan mata ${i === 0 ? 'kanan' : 'kiri'}</h2>${list.length ? '' : '<p>Belum ada respons yang dicatat.</p>'}<ol>${trialLog(i, answers, formState)}</ol></section>`,
+          )
+          .join('')}
+      </div>
+      <section id="session-quality">
+        <h2>Kualitas sesi</h2>
+        ${formState.endedEarly
+          ? '<p class="note" id="incomplete-session">Sesi belum lengkap. Respons yang belum diberikan tidak dihitung sebagai Tidak terlihat. Mulai sesi baru jika ingin mencoba lagi.</p>'
+          : ''}
+        <p>
+          Ukuran layar: ${calibrationLabel()}. Pencocokan ini belum digunakan untuk menilai penglihatan.
+        </p>
+        <p id="calibration-evidence">${calibrationEvidence(formState.calibration)}</p>
+        <p>${distanceLabel()}</p>
+        <p id="session-age">Usia: ${ageLabel()}. Catatan pengguna, bukan penetapan kelayakan tes.</p>
+        <p>Kacamata / lensa kontak: ${correctionLabel()}. Dicatat dari pilihan pengguna.</p>
+        ${qualityResetView()}
+        <p id="interruption-summary">
+          Interupsi terdeteksi: mata kanan ${formState.interruptions[0]} kali; mata kiri ${formState.interruptions[1]} kali. Jawaban sebelum pengulangan tidak disertakan dalam catatan
+          di atas.
+        </p>
+        <p class="helper">
+          Jumlah ini hanya mencatat perpindahan tab atau jendela yang terdeteksi saat demo mata berjalan.
+          Tidak mencakup jeda manual atau semua perubahan posisi peserta.
+        </p>
+      </section>
+      <section>
+        <h2>Makna catatan</h2>
+        <div class="note">
+          Tidak ada kesimpulan kondisi mata. Prototipe ini tidak menghasilkan ukuran minus, plus,
+          silinder, atau resep.
+        </div>
+      </section>
+      <section>
+        <h2>Tindak lanjut</h2>
+        <p>
+          Kamu dapat mengulang simulasi untuk mengenali alurnya. Untuk mengetahui kondisi penglihatan,
+          lakukan pemeriksaan mata profesional; catatan ini tidak menggantikannya.
+        </p>
+      </section>
+    </article>
+    <div class="actions">
+      <button id="download-summary">Unduh catatan (.txt)</button
+      ><button id="print-summary">Cetak / simpan PDF</button>
+    </div>
+    <p class="helper">
+      File disimpan di perangkatmu. Hapus sesi tidak menghapus file yang sudah diunduh. Untuk PDF, pilih
+      Simpan sebagai PDF di dialog cetak jika tersedia.
+    </p>
+    <p id="export-status" role="status"></p>
+    <div class="actions">
+      ${action(PageId.HOME, 'Kembali ke beranda', false)}<button class="primary" id="restart">
+        Ulangi simulasi
+      </button>
+    </div>`;
+}

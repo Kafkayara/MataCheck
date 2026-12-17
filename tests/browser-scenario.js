@@ -113,6 +113,8 @@
     attempt(3); screen(6);
     click('[data-practice="atas"]'); assert(find('#next').disabled, 'Wrong practice unlocked');
     click('[data-practice="kanan"]'); assert(!find('#next').disabled, 'Practice did not unlock');
+    click('[data-practice="kiri"]');assert(find('#next').disabled,'Wrong retry after success retained practice');
+    click('[data-practice="kanan"]');assert(!find('#next').disabled,'Practice did not recover');
     window.dispatchEvent(new Event('blur'));assert(find('#next').disabled,'Interrupted practice retained readiness');
     assert(find('#practice-feedback').textContent.includes('meninggalkan halaman atau jendela'),'Practice reset has no explanation');
     window.dispatchEvent(new Event('focus'));assert(document.activeElement===find('[data-practice="kanan"]'),'Practice recovery lost focus');
@@ -274,6 +276,8 @@
     window.dispatchEvent(new Event('resize'));assert(find('[data-answer]'),'Unchanged viewport invalidated calibration');
     click('#cal-screen-change');screen(8);assert(find('#cal-retry')&&!find('[data-answer]'),'Manual invalidation did not stop trial');
     click('#cal-retry');match();match();find('#cal-x').value='49,5';find('#cal-y').value='50.5';click('#cal-verify');click('[data-go="2"]');
+    assert(find('#next').disabled && [...document.querySelectorAll('.setup')].every(field=>!field.checked),'Display change retained confirmations');
+    check('.setup');check('label.check:nth-of-type(2) .setup');
     click('#next');assert(find('#next').disabled,'Invalidation retained practice');click('[data-practice="kanan"]');click('#next');click('#ready');
     click('[data-answer="atas"]');
     click('[data-answer="atas"]');click('[data-answer="atas"]');check('#switch-eye');click('#next');

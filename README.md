@@ -1,108 +1,91 @@
-# MataCheck v0.16.0
+# MataCheck — panduan serah-terima
 
-Simulasi penglihatan terpandu dengan mode sendiri atau pendamping. Bukan pemeriksaan klinis: tidak menghasilkan ketajaman penglihatan, diagnosis, ukuran kacamata, atau resep.
+Dokumen ini membantu kontributor baru melanjutkan repo setelah dipindah atau dibuka dari akun lain. Baca seluruh bagian sebelum mengubah perilaku aplikasi. Sumber kebutuhan utama adalah `PRD.pdf` v0.1; status teknis terbaru ada di `docs/prd-status.md` dan perbandingan sumber di `docs/prd-comparison.md`.
 
-## Menjalankan dan menguji
+## Ringkasan proyek
 
-Gunakan Node.js (pengujian memakai Node 24). Tidak perlu `npm install`.
+MataCheck adalah prototipe simulasi penglihatan terpandu berbahasa Indonesia, untuk mode sendiri atau dengan pendamping. Ini **bukan pemeriksaan klinis**. Aplikasi tidak menghasilkan ketajaman standar, diagnosis, nilai SPH/CYL/AXIS, ukuran kacamata, atau resep.
+
+Tujuan akhir PRD adalah alur skrining terstruktur, hasil per mata, pemeriksaan kondisi sesi, penjelasan batas hasil, dan tindak lanjut. Pengukuran refraksi dari rumah adalah visi jangka panjang yang memerlukan metode tervalidasi dan evaluasi profesional. Proyek saat ini masih prototipe alur. Kalibrasi dan catatan jarak belum mengatur ukuran stimulus atau menghitung penglihatan.
+
+## Mulai lokal
+
+Gunakan Node.js 24. Dependensi eksternal tidak diperlukan.
 
 ```sh
 npm start
 ```
 
-Buka http://127.0.0.1:4173 atau buka `MataCheck-Preview.html` untuk preview offline.
+Buka http://127.0.0.1:4173. Untuk preview offline, buka `MataCheck-Preview.html`.
 
-Edit sumber di `public/`, lalu jalankan:
+Sumber aplikasi berada di `public/`. Setelah mengubah sumber, bangun preview dan jalankan tes:
 
 ```sh
 npm run build:preview
 npm test
+npm run test:browser:prepare
 npm run test:browser
 ```
 
-Preview dihasilkan otomatis; jangan diedit terpisah. Tes browser menggunakan Chrome/Chromium pada lima viewport. Set `MATACHECK_BROWSER` ke executable browser bila diperlukan. Alternatif manual: jalankan `npm run test:browser:prepare`, buka `tests/artifacts/browser-test.html`, dan periksa kelima laporan. Prepare tidak menjalankan browser. Dialog unduh/cetak, layout PDF dan ukuran fisik tetap perlu diuji manual.
+Preview dihasilkan otomatis. Jangan mengedit `MataCheck-Preview.html` langsung. Browser test menjalankan Chrome/Chromium pada lima viewport. Atur `MATACHECK_BROWSER` bila executable tidak terdeteksi. `test:browser:prepare` hanya menyiapkan fixture; perintah itu tidak menjalankan browser. Bila Chrome lokal gagal, buka `tests/artifacts/browser-test.html` dan periksa kelima laporan.
 
-## Fitur saat ini
+## Peta repo
 
-- Pertanyaan usia dalam tahun penuh pada pemeriksaan awal, opsional untuk demo. Format salah perlu diperbaiki atau dikosongkan. Usia yang diisi ikut ringkasan/TXT/cetakan, hanya disimpan dalam memori sesi, dan dihapus saat sesi baru atau Hapus sesi. Tidak ada ambang usia atau keputusan kelayakan klinis.
-- Enam langkah: pemeriksaan awal, persiapan, latihan, mata kanan, mata kiri dan ringkasan. Pergantian mata hanya meminta satu konfirmasi.
-- Mode sendiri: panah untuk arah, N untuk Tidak terlihat, P untuk jeda/lanjut. Pendamping menggunakan tombol layar. Menahan tombol tidak mengisi jawaban berikutnya.
-- SVG E grid 5x5, tetap 120 CSS px. Tiga orientasi acak independen per mata; arah boleh berulang. Jeda manual mempertahankan simbol; ulang setelah interupsi menghasilkan urutan baru.
-- Kalibrasi opsional: cocokkan 100 mm dua kali, lalu verifikasi 50 mm horizontal/vertikal. Batas 2%, 49-51 mm dan tiga kegagalan adalah toleransi rekayasa, bukan validasi klinis. Reset garis tidak menghapus jumlah gagal.
-- Pembacaan penggaris horizontal/vertikal dari kalibrasi yang masih berlaku ikut ringkasan, TXT dan cetakan. Catatan menyebutnya sebagai masukan pengguna, bukan pengukuran otomatis. Nilai dari kalibrasi gagal, dilewati atau kedaluwarsa tidak ditampilkan.
-- Catatan jarak opsional dalam cm, dengan konfirmasi pengukuran fisik, posisi stabil dan alat jawab dapat digunakan tanpa maju. Editor harus disimpan atau dilewati sebelum latihan.
-- Catatan kacamata/lensa kontak opsional sejak pemeriksaan awal, tanpa ukuran resep; dapat diubah di Persiapan. Pilihan ikut dalam ringkasan, unduhan dan cetakan.
-- Ringkasan: pengamatan, kualitas sesi, makna catatan dan tindak lanjut. Unduh teks UTF-8 atau gunakan dialog cetak/simpan PDF browser.
+- `public/`: HTML, CSS, dan JavaScript aplikasi.
+- `tests/`: tes model, input, ekspor, privasi, dan fixture browser.
+- `scripts/build-preview.cjs`: generator preview offline.
+- `MataCheck-Preview.html`: keluaran generator yang dilacak Git.
+- `docs/prd-status.md`: pemetaan kebutuhan PRD dan kekurangan aktif.
+- `docs/prd-comparison.md`: perbandingan PRD asli, implementasi, dan keputusan prototipe.
+- `docs/protocol-and-calibration.md`: usulan protokol rekayasa; bukan protokol klinis disetujui.
+- `docs/usability-check.md`: skenario penerimaan manual, tabel hasil, dan panduan uji pengguna.
+- `docs/verification.md`: bukti tes historis dan batas bukti.
+- `docs/opencode-review.md`: evaluasi laporan OpenCode dan tindak lanjutnya.
+- `.github/workflows/checks.yml`: CI kode dan browser.
 
-## Persiapan dan perlindungan input
+## Perilaku prototipe
 
-Pemeriksaan awal menyebut kehilangan penglihatan mendadak, nyeri mata berat, dan cedera mata sesuai contoh PRD. Jawaban Ya/tidak yakin menghentikan sesi, membuang respons sebelumnya, dan mengunci alur berikutnya. Jika salah memilih, gunakan Mulai sesi baru untuk mengisi ulang; mengganti jawaban tidak melanjutkan sesi yang dihentikan. Daftar ini belum menjadi kriteria kelayakan klinis lengkap.
+- Alur: pemeriksaan awal, Persiapan, latihan, mata kanan, mata kiri, ringkasan.
+- Pemeriksaan awal mencatat usia opsional dan kondisi kacamata/lensa kontak. Usia tidak menentukan kelayakan klinis. Jawaban keluhan “Ya/tidak yakin” menghentikan sesi dan mengunci alur sampai sesi baru.
+- Mode sendiri memakai panah, `N` untuk “Tidak terlihat”, dan `P` untuk jeda. Mode pendamping memakai tombol layar.
+- Demo memakai simbol E SVG tetap 120 CSS px dan tiga respons per mata. Ini keputusan prototipe, bukan parameter PRD yang disetujui.
+- Kalibrasi penggaris dan catatan jarak bersifat opsional untuk demo. Ambang kalibrasi yang ada adalah toleransi rekayasa, bukan validasi klinis.
+- Interupsi, perubahan tampilan, posisi, atau koreksi dapat membatalkan kesiapan dan respons sesuai aturan di aplikasi. Respons yang dibuang tidak muncul di ringkasan.
+- Catatan sesi memisahkan Pengamatan, Kualitas sesi, Makna catatan, dan Tindak lanjut. Sesi parsial diberi peringatan dan tidak menghasilkan kesimpulan.
+- TXT dan cetak/PDF memakai isi ringkasan. Dialog cetak dan file nyata perlu diuji manual.
+- Data sesi hanya berada di memori tab. Refresh, tutup tab, atau sesi baru menghapus data. File yang sudah diunduh tetap ada.
 
-Tombol lanjut berada setelah seluruh pengaturan Persiapan. Pesan status menyebut pilihan mode, checklist, editor jarak atau kalibrasi yang masih perlu diselesaikan. Pilihan opsional tetap opsional untuk demo.
+## Aturan kerja penting
 
-Klik jawaban berulang dalam 300 ms dan klik lanjutan dalam rangkaian multi-click diabaikan. Input dari tombol yang sudah tidak berada di layar, nilai tidak dikenal, atau sesi dijeda ditolak. Pengulangan Enter/Spasi saat tombol jawaban fokus dicegah; pintasan panah/N tetap memakai aturan lepas tombol. Jeda klik adalah perlindungan antarmuka, bukan ambang respons klinis.
+1. Baca `docs/prd-status.md`, `docs/prd-comparison.md`, dan bagian terkait di `docs/verification.md` sebelum memilih pekerjaan.
+2. Perlakukan `PRD.pdf` sebagai sumber kebutuhan. Dokumen protokol dan catatan progres berisi keputusan rekayasa yang tidak otomatis menjadi persyaratan PRD.
+3. Jangan mengarang usia kelayakan, populasi, jarak target, tingkat ukuran, jumlah trial, aturan berhenti, ambang hasil, skor ketajaman, diagnosis, atau resep. Parameter tersebut belum ditetapkan atau perlu tinjauan profesional.
+4. Jangan menganggap kelulusan unit test, fixture browser, atau CI sebagai validasi fisik atau klinis.
+5. Pertahankan batas privasi: tanpa unggah jawaban, analitik, kamera aktif, atau penyimpanan sesi persisten tanpa perubahan kebutuhan dan tinjauan yang jelas.
+6. Jangan menimpa perubahan lokal yang sudah ada. Periksa `git status` dan diff sebelum mengedit. Jangan commit/push tanpa instruksi pemilik proyek.
+7. Setelah mengubah `public/`, jalankan `npm run build:preview`, `npm test`, dan `npm run test:browser:prepare`. Jalankan `npm run test:browser` bila lingkungan mendukung, lalu laporkan bila browser gagal diluncurkan.
+8. Perbarui `docs/prd-status.md` dan `docs/verification.md` jika status kebutuhan atau bukti berubah. Pertahankan label **BELUM DIUJI** untuk uji fisik/manual yang belum dilakukan.
 
-## Catatan simbol dan respons
+## Keadaan kerja terakhir yang tercatat
 
-Ringkasan menampilkan arah simbol dan respons pengguna untuk setiap percobaan yang sudah dijawab. Orientasi berasal dari urutan aktual yang ditampilkan, bukan ditebak dari jawaban. Arah benar tidak dibocorkan selama demo berlangsung. Percobaan yang belum dijawab tidak menghasilkan baris, dan percobaan yang dibuang saat ulang mata tidak ikut dalam catatan akhir. Unduhan/cetakan memakai pasangan yang sama. Tidak ada skor benar/salah atau nilai ketajaman.
+Versi lokal **v0.17.0** melanjutkan commit `922358f`. Laporan sesi yang sudah berakhir tetap dapat dibuka dari beranda. Jawaban latihan yang salah mengunci kembali tombol lanjut. Setelah kalibrasi menjadi tidak berlaku akibat perubahan tampilan, pengguna harus mengonfirmasi ulang kedua kotak kesiapan.
 
-## Pengulangan persiapan dalam catatan
+Skrip klasik dimuat berurutan dengan atribut `defer`. `session.js` memuat status awal, validasi input, dan aturan navigasi. `calibration.js` menangani model penggaris. `stimulus.js` menghasilkan simbol, panduan mata, dan catatan respons. `views.js` memuat template layar. `app.js` menghubungkan DOM, interaksi, dan siklus sesi. Saat menambah aset, periksa urutan di `public/index.html`, server lokal, pembuat preview, dan tes deployment.
 
-Bagian kualitas sesi mencatat jumlah perubahan tampilan/kalibrasi, posisi/jarak, serta kacamata/lensa kontak yang membuang respons sebelumnya. Perubahan sebelum ada respons tidak dihitung. Pengulangan ini terpisah dari interupsi tab/fokus; bukan skor kualitas klinis. Respons yang dibuang tidak disertakan. Ringkasan, teks dan cetakan menampilkan catatan yang sama. Sesi baru atau perubahan mode membersihkan penghitung.
+Edge lokal lulus 578 pemeriksaan pada masing-masing dari lima ukuran layar (2.890 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
 
-## Mengakhiri sesi lebih awal
-
-Pilih **Berhenti & lihat catatan** pada latihan, persiapan mata, demo atau pergantian mata. Respons yang sudah diberikan dipertahankan; ringkasan ditandai belum lengkap dan tidak menganggap jawaban yang belum diberikan sebagai Tidak terlihat. Catatan parsial dapat diunduh/dicetak dengan peringatan yang sama. Sesi yang diakhiri tidak dapat dilanjutkan; mulai sesi baru untuk mencoba lagi. Memilih Mulai simulasi dari beranda membersihkan data sesi sebelumnya.
-
-## Perubahan kondisi dan privasi
-
-Meninggalkan tab/jendela saat editor jarak terbuka membatalkan ketiga konfirmasinya. Angka yang diketik tetap ada; periksa ulang pengukuran, posisi dan alat jawab sebelum menyimpan. Interupsi biasa di luar editor tidak menghapus catatan jarak yang sudah disimpan.
-
-Jika latihan yang selesai dibatalkan karena meninggalkan halaman/jendela, pesan menjelaskan penyebabnya dan meminta latihan Kanan diulang. Saat kembali, fokus menuju tombol Kanan; jawaban benar membuka lanjut kembali.
-
-Pindah tab/jendela saat demo menyembunyikan simbol dan mengulang mata aktif; mata yang selesai dipertahankan. Pilih Ulangi mata ini; P tidak melewati konfirmasi. Gangguan kalibrasi parsial mengulang pencocokan tanpa penalti. Latihan/pergantian mata perlu dikonfirmasi lagi setelah gangguan.
-
-Perubahan tampilan yang terdeteksi membatalkan kalibrasi, jarak dan respons kedua mata. Pergantian monitor dengan karakteristik sama mungkin tidak terdeteksi; gunakan tombol perubahan layar. Ringkasan selesai tidak diubah setelah tampilan berubah.
-
-Posisi peserta berubah menghapus jarak, respons, latihan dan kesiapan. Kacamata/lensa kontak berubah menghapus respons, latihan dan kesiapan tetapi mempertahankan kalibrasi serta jarak; bila posisi juga berubah gunakan tombol posisi. Mengubah pilihan koreksi di pemeriksaan awal atau Persiapan membuang respons dan latihan. Pilihan mode pertama mempertahankan catatan koreksi dari pemeriksaan awal. Hapus sesi, ulangi simulasi atau pergantian mode yang sudah dipilih membersihkan catatan sesi.
-
-Data hanya dalam memori tab; refresh/tutup tab menghapus sesi. Tidak ada akun, unggahan jawaban, kamera, mikrofon atau analitik. File unduhan tetap berada di perangkat setelah sesi dihapus.
-
-## Pemeriksaan privasi otomatis
-
-Fixture browser memasang pemeriksa sebelum kode aplikasi untuk mendeteksi pemakaian fetch, XHR, WebSocket/EventSource, beacon, media kamera/layar, penulisan Storage/cookie, IndexedDB, CacheStorage, dan pendaftaran service worker pada alur yang diuji. Panggilan API terpantau membuat tes gagal, termasuk bila aplikasi menangkap error-nya. Pemeriksa ini hanya ada dalam fixture pengujian, tidak diterbitkan bersama aplikasi. Catatan pemeriksa hanya berisi nama API, bukan URL, payload atau respons pengguna.
-
-Tes unit membuktikan pemeriksa memblokir panggilan contoh. Kelulusan fixture browser hanya membuktikan API terpantau tidak dipanggil dalam skenario tersebut; bukan audit seluruh jaringan, seluruh kemungkinan penyimpanan, atau website produksi. Resource HTML/CSS, jalur yang tidak diuji dan kondisi browser nyata tetap perlu diperiksa.
-
-## Struktur repo
-
-| Lokasi | Fungsi |
-| --- | --- |
-| `public/` | Kode website yang diterbitkan |
-| `tests/` | Tes state, input, ekspor dan browser |
-| `scripts/` | Generator preview offline |
-| `docs/` | Spesifikasi, keputusan dan bukti pengujian |
-| `.github/workflows/checks.yml` | CI kode/browser dan artefak tujuh hari |
-| `MataCheck-Preview.html` | Hasil generator, sengaja dilacak Git |
-| `server.cjs`, `package.json` | Server lokal dan perintah pengembangan |
-| `vercel.json` | Output public dan header keamanan |
-
-## Bukti pengujian dan deployment
-
-Repository: https://github.com/Kafkayara/MataCheck. Website: https://matacheck.vercel.app.
-
-Commit `354499c` (v0.16.0, termasuk pengujian ekspor sesi lengkap dan parsial) lulus [CI run 43917525148](https://github.com/Kafkayara/MataCheck/actions/runs/43917525148): 438 assertion per viewport pada lima viewport, termasuk pemeriksa privasi dan reload setelah sesi parsial. Bukti ini berasal dari fixture Chrome, bukan dialog unduh/cetak nyata atau validasi fisik.
-
-Workflow menjalankan tes kode dan browser pada push main, pull request dan pemicu manual. CI belum menghalangi deployment Vercel secara otomatis. Kelulusan CI tidak membuktikan status deployment. Lihat [bukti pengujian](docs/verification.md).
-
-Perubahan lokal catatan koreksi pada pemeriksaan awal belum tercakup CI tersebut. Tes kode dan persiapan fixture lulus; Chrome lokal gagal diluncurkan, sehingga skenario browser baru menunggu CI.
-
-## Kesesuaian PRD
-
-Lihat [pemetaan FR-01 sampai FR-10](docs/prd-status.md) untuk status implementasi dan syarat yang belum terpenuhi. Catatan sesi kini memuat waktu mulai/akhir beserta zona waktu dan versi aplikasi. Waktu mengikuti jam perangkat dan tidak berubah ketika diunduh ulang. Menghapus atau memulai sesi baru membersihkan waktu sesi lama.
+Uji fisik, kalibrasi penggaris pada perangkat nyata, meteran, dialog unduh/cetak nyata, PDF tersimpan, audit Network/storage produksi, keyboard fisik, dan uji pengguna tetap **BELUM DIUJI** menurut bukti yang tersedia saat serah-terima.
 
 ## Pekerjaan berikutnya
 
-Kalibrasi dan jarak belum dipakai mengubah ukuran stimulus atau menghitung penglihatan. Metode, rentang ukuran, target/toleransi jarak, penilaian, populasi dan evaluasi perlu ditetapkan serta ditinjau sebelum mode pengukuran diaktifkan. Uji software tidak membuktikan akurasi klinis.
+Gunakan `docs/prd-status.md` sebagai antrean. Pekerjaan teknis yang tidak menunggu keputusan klinis boleh dilanjutkan. Contohnya: perkuat aksesibilitas dan penguncian alur, validasi input, konsistensi ekspor, serta tes regresi. Pekerjaan ukuran stimulus, target jarak, aturan penilaian, hasil standar, dan kamera memerlukan keputusan produk/profesional terlebih dahulu.
 
-Lihat [protokol](docs/protocol-and-calibration.md), [arah produk](docs/product-direction.md), dan [panduan uji pengguna](docs/usability-check.md).
+Untuk uji pengguna dan pemeriksaan perangkat, ikuti `docs/usability-check.md`. Jangan tandai hasil manual atau fisik sebagai lulus sebelum penguji mencatat hasil dan bukti.
+
+## Proyek dan deployment
+
+Repo GitHub: https://github.com/Kafkayara/MataCheck
+
+URL yang tercatat: https://matacheck.vercel.app
+
+CI sukses tidak membuktikan deployment produksi memakai commit terbaru. Verifikasi commit deployment secara terpisah sebelum membuat klaim tentang situs live.

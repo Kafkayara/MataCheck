@@ -1,6 +1,6 @@
 # Pemetaan implementasi terhadap PRD MataCheck v0.1
 
-Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Status kode: v0.16.0 dengan perubahan lokal pemeriksaan awal. [Perbandingan lengkap](prd-comparison.md) memisahkan kebutuhan PRD, usulan teknis, dan keputusan prototipe. Status ini bukan persentase kesiapan klinis.
+Acuan utama: PRD.pdf v0.1, seluruh 6 halaman, dibaca ulang 18 November 2026. Status kode: v0.17.0. Perubahan tampilan yang membatalkan kalibrasi juga menghapus konfirmasi kesiapan. Latihan mensyaratkan jawaban terakhir benar. Cakupan pengukuran tetap sama. [Perbandingan lengkap](prd-comparison.md) memisahkan kebutuhan PRD, usulan teknis, dan keputusan prototipe. Status ini bukan persentase kesiapan klinis.
 
 | ID | Status | Sudah ada | Masih diperlukan |
 | --- | --- | --- | --- |

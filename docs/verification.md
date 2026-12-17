@@ -1,5 +1,12 @@
 # Verifikasi MataCheck
 
+## v0.17.0 | 17 Desember 2026
+
+- Basis lokal 922358f, Node.js 24.15.0. Build preview, npm test, persiapan fixture, dan git diff --check lulus. Server lokal mengirim ketujuh aset public/ dengan isi sesuai sumber dan jenis MIME yang sesuai.
+- Chrome lokal berhenti dengan kode 2147483651 sebelum skenario berjalan. Microsoft Edge headless lulus 578 assertion per viewport (1366x768, 768x1024, 375x812, 320x568, 812x375), total 2.890. Pemeriksaan API privasi dan pemuatan ulang sesi parsial lulus di kelima viewport.
+- Regresi baru mencakup latihan benar lalu salah lalu benar, konfirmasi ulang kesiapan setelah kalibrasi dibatalkan, serta penolakan urutan skrip yang salah oleh pembuat preview.
+- Fixture menggunakan preview mandiri. Perangkat fisik, usability, PDF nyata, CI dan produksi versi ini BELUM DIUJI. Belum ada validasi klinis.
+
 ## Edit jarak, pergantian mata, dan buka ulang ringkasan — 24 November 2026
 
 - Baseline `19222cb`. Membuka editor jarak menampilkan nilai tersimpan dan mempertahankan progres. Simpan yang tidak valid, batal, atau kembali ke pemeriksaan awal tidak mengubah catatan. Menyimpan jarak atau memilih lanjut tanpa catatan tetap membuang progres sesuai aturan posisi. Interupsi saat mengedit masih meminta ketiga konfirmasi ulang.

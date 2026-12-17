@@ -1,9 +1,9 @@
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
-const handler=source.slice(source.indexOf('function handleKey(e)'),source.indexOf("document.addEventListener('keydown'"));
+const {section,contextWithSession}=require('./app-context.cjs');
+const vm=require('node:vm'),assert=require('node:assert/strict');
+const handler=section('KEYBOARD');
 assert(handler.startsWith('function handleKey'));
 const clicked=[];
-const context=vm.createContext({solo:()=>true,page:3,ready:true,paused:false,interrupted:false,heldKeys:new Set(),main:{querySelector:s=>({click:()=>clicked.push(s)})}});
+const context=contextWithSession({solo:()=>true,page:3,ready:true,paused:false,interrupted:false,heldKeys:new Set(),main:{querySelector:s=>({click:()=>clicked.push(s)})}});
 vm.runInContext(handler,context);
 const press=(key,extra={})=>context.handleKey({key,preventDefault(){},target:{matches:()=>false},...extra});
 press('ArrowUp');press('ArrowUp');press('ArrowUp',{repeat:true});

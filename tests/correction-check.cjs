@@ -1,15 +1,15 @@
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
+const {section,contextWithSession}=require('./app-context.cjs');
+const vm=require('node:vm'),assert=require('node:assert/strict');
 const state={correction:'glasses',distance:{mm:1500},calibration:{status:'valid'},directions:[[0,1,2],[1]],practiced:true,switched:true,setup:[true,true]};
 const handlers={},next={disabled:false};let focused=false;
-const ctx=vm.createContext({formState:state,answers:[['a','b','c'],['a']],page:2,ready:true,paused:true,interrupted:true,q:1,
+const ctx=contextWithSession({formState:state,answers:[['a','b','c'],['a']],page:2,ready:true,paused:true,interrupted:true,q:1,
 root:{addEventListener(type,fn){handlers[type]=fn;}},main:{querySelector:s=>s==='#next'?next:{focus(){focused=true;}}},canEnter:()=>false,go(n){ctx.page=n;}});
-vm.runInContext(source.match(/\/\/ QUALITY RESET START([\s\S]*?)\/\/ QUALITY RESET END/)[1],ctx);
-vm.runInContext(source.match(/\/\/ CORRECTION START([\s\S]*?)\/\/ CORRECTION END/)[1],ctx);
+vm.runInContext(section('QUALITY RESET'),ctx);
+vm.runInContext(section('CORRECTION'),ctx);
 assert.equal(ctx.changeCorrection('glasses'),false);assert.equal(ctx.answers[0].length,3);
 assert.equal(ctx.changeCorrection('__proto__'),false);assert.equal(state.correction,'glasses');
 assert.equal(ctx.changeCorrection('contacts'),true);assert.equal(ctx.answers.flat().length,0);assert.equal(state.practiced,false);assert.equal(ctx.ready,false);assert.equal(state.distance.mm,1500);assert.equal(state.calibration.status,'valid');assert.equal(ctx.correctionLabel(),'Memakai lensa kontak');
-vm.runInContext(source.match(/\/\/ CORRECTION UI START([\s\S]*?)\/\/ CORRECTION UI END/)[1],ctx);
+vm.runInContext(section('CORRECTION UI'),ctx);
 handlers.change({target:{id:'correction',value:'none'}});assert.equal(state.correction,'none');assert(next.disabled);
 ctx.page=5;handlers.change({target:{id:'correction',value:'glasses'}});assert.equal(state.correction,'none');
 for(const correction of ['glasses','unrecorded']){
@@ -25,7 +25,7 @@ ctx.page=1;state.correction='unrecorded';ctx.answers=[[],[]];next.disabled=true;
 handlers.change({target:{id:'correction',value:'contacts'}});
 assert.equal(state.correction,'contacts','Screening must record optical correction');
 assert.equal(next.disabled,true,'Correction must not bypass screening eligibility or consent');
-const modeHandler=source.match(/if\(page===2&&e.target.name==='mode'\)\{([\s\S]*?)return;\}/)[1];
+const modeHandler=section('MODE')+';changeMode(e.target.value);';
 Object.assign(ctx,{e:{target:{name:'mode',value:'helper'}},render(){}});
 state.mode=null;
 vm.runInContext(modeHandler,ctx);

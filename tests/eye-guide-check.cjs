@@ -1,10 +1,9 @@
-const fs = require('node:fs');
-const path = require('node:path');
+const {read,contextWithSession}=require('./app-context.cjs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
-const helper = source.slice(source.indexOf('function eyeGuide('), source.indexOf('function render('));
-const context = vm.createContext({});
+const source = read('views.js');
+const helper=read('stimulus.js');
+const context = contextWithSession({});
 vm.runInContext(helper, context);
 for (const active of ['kiri', 'kanan']) {
   const html = context.eyeGuide(active);

@@ -1,9 +1,9 @@
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
-const block=source.match(/\/\/ SUMMARY EXPORT START([\s\S]*?)\/\/ SUMMARY EXPORT END/)[1];
+const {section,contextWithSession}=require('./app-context.cjs');
+const vm=require('node:vm'),assert=require('node:assert/strict');
+const block=section('SUMMARY EXPORT');
 let blob,clicked=0,removed=0,revoked=0,printed=0,allowed=true,fail=false;
 const status={textContent:''},report={innerText:'Pengamatan\nMata kanan\nTidak terlihat\nKualitas sesi\nMakna catatan\nTindak lanjut'},timers=[];
-const ctx=vm.createContext({page:5,canEnter:()=>allowed,Blob,URL:{createObjectURL(value){blob=value;return 'blob:report';},revokeObjectURL(value){assert.equal(value,'blob:report');revoked++;}},
+const ctx=contextWithSession({page:5,canEnter:()=>allowed,Blob,URL:{createObjectURL(value){blob=value;return 'blob:report';},revokeObjectURL(value){assert.equal(value,'blob:report');revoked++;}},
   root:{addEventListener(){}},main:{querySelector:s=>s==='#export-status'?status:report},
   document:{body:{append(){}},createElement(){return {click(){assert.equal(this.download,'MataCheck-catatan-simulasi.txt');if(fail)throw Error('blocked');clicked++;},remove(){removed++;}};}},
   window:{print(){printed++;}},setTimeout(fn){timers.push(fn);}});

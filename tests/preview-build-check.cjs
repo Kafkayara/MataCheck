@@ -15,7 +15,7 @@ try {
   const preview = path.join(temporary, 'MataCheck-Preview.html');
   assert.equal(run().status, 0, 'Build should succeed');
   const generated = fs.readFileSync(preview, 'utf8');
-  assert(!generated.includes('src="app.js"'), 'Preview must embed JavaScript');
+  assert(!/<script\s+[^>]*src=/.test(generated), 'Preview must embed every script');
   assert(!generated.includes('href="styles.css"'), 'Preview must embed CSS');
   assert.equal(run('--check').status, 0, 'Fresh preview must pass');
   fs.appendFileSync(path.join(temporary, 'public', 'app.js'), '\n// Changed source\n');
@@ -24,7 +24,19 @@ try {
   assert.equal(run().status, 0);
   const htmlPath = path.join(temporary, 'public', 'index.html');
   const html = fs.readFileSync(htmlPath, 'utf8');
-  for (const anchor of ['<link rel="stylesheet" href="styles.css">', '<script src="app.js" defer></script>', '</body>']) {
+  const swapped = html
+    .replace('src="session.js"', 'src="temp.js"')
+    .replace('src="app.js"', 'src="session.js"')
+    .replace('src="temp.js"', 'src="app.js"');
+  fs.writeFileSync(htmlPath, swapped);
+  assert.notEqual(run().status, 0, 'Out-of-order scripts must fail');
+  for (const anchor of [
+    '<link rel="stylesheet" href="styles.css" />',
+    ...['session.js', 'calibration.js', 'stimulus.js', 'views.js', 'app.js'].map(
+      (name) => '<script src="' + name + '" defer></script>',
+    ),
+    '</body>',
+  ]) {
     fs.writeFileSync(htmlPath, html.replace(anchor, ''));
     const previous = fs.readFileSync(preview, 'utf8');
     assert.notEqual(run().status, 0, `Missing anchor must fail: ${anchor}`);
