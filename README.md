@@ -6,7 +6,7 @@ Dokumen ini membantu kontributor baru melanjutkan repo setelah dipindah atau dib
 
 MataCheck adalah prototipe simulasi penglihatan terpandu berbahasa Indonesia, untuk mode sendiri atau dengan pendamping. Ini **bukan pemeriksaan klinis**. Aplikasi tidak menghasilkan ketajaman standar, diagnosis, nilai SPH/CYL/AXIS, ukuran kacamata, atau resep.
 
-Tujuan akhir PRD adalah alur skrining terstruktur, hasil per mata, pemeriksaan kondisi sesi, penjelasan batas hasil, dan tindak lanjut. Pengukuran refraksi dari rumah adalah visi jangka panjang yang memerlukan metode tervalidasi dan evaluasi profesional. Proyek saat ini masih prototipe alur. Kalibrasi dan catatan jarak belum mengatur ukuran stimulus atau menghitung penglihatan.
+Tujuan akhir PRD adalah alur skrining terstruktur, hasil per mata, pemeriksaan kondisi sesi, penjelasan batas hasil, dan tindak lanjut. Pengukuran refraksi dari rumah adalah visi jangka panjang yang memerlukan metode tervalidasi dan evaluasi profesional. Proyek saat ini masih prototipe alur. Kalibrasi hanya mengatur ukuran contoh E pada halaman penggaris. Demo per mata memakai ukuran tetap dan tidak menghitung penglihatan.
 
 ## Mulai lokal
 
@@ -68,13 +68,15 @@ Preview dihasilkan otomatis. Jangan mengedit `MataCheck-Preview.html` langsung. 
 
 ## Keadaan kerja terakhir yang tercatat
 
-Versi lokal **v0.19.0** melanjutkan commit `a019df6`. Pilih mode, lalu buka **Cocokkan dengan penggaris** di Persiapan. Cocokkan dua kali, ukur garis horizontal, lalu vertikal. Catatan yang lolos memuat dua panjang CSS, selisih relatif, skala rata-rata dan bacaan penggaris. Simbol demo tetap 120 piksel CSS. Pengukuran fisik antarperangkat belum dilakukan.
+Versi lokal **v0.20.0** melanjutkan commit `949fc5a`. Pilih mode dan buka **Cocokkan dengan penggaris**. Setelah dua pencocokan dan verifikasi kedua sumbu, gunakan **Putar 90°** untuk memeriksa contoh E. Target 50 mm memakai acuan penggaris yang sudah ada. Laporan dan TXT memisahkan ukuran contoh yang diminta dan dirender dari ukuran demo. Jika tampilan berubah, ulangi kalibrasi.
+
+Latihan dan demo per mata tetap 120 piksel CSS. Respons ditolak bila SVG hilang, ukurannya berubah, atau keluar dari bidang simbol. Belum ada profil sudut, jarak, atau tingkat ukuran yang disetujui untuk pengukuran. Pengujian antarperangkat dengan penggaris masih diperlukan.
 
 Lihat [panduan kalibrasi](docs/calibration-implementation-plan.md) dan [templat pencatatan](docs/calibration-log-template.csv). Simpan salinan hasil pengujian di luar repositori.
 
 Skrip klasik dimuat berurutan dengan atribut `defer`. `session.js` memuat status awal, validasi input, dan aturan navigasi. `calibration.js` menangani model penggaris. `stimulus.js` menghasilkan simbol, panduan mata, dan catatan respons. `views.js` memuat template layar. `app.js` menghubungkan DOM, interaksi, dan siklus sesi. Saat menambah aset, periksa urutan di `public/index.html`, server lokal, pembuat preview, dan tes deployment.
 
-Edge lokal lulus 622 pemeriksaan pada masing-masing dari lima ukuran layar (3.110 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
+Edge lokal lulus 656 pemeriksaan pada masing-masing dari lima ukuran layar (3.280 total). Lihat `docs/verification.md` untuk batas pengujian. CI dan deployment versi ini belum diverifikasi.
 
 Uji fisik, kalibrasi penggaris pada perangkat nyata, meteran, dialog unduh/cetak nyata, PDF tersimpan, audit Network/storage produksi, keyboard fisik, dan uji pengguna tetap **BELUM DIUJI** menurut bukti yang tersedia saat serah-terima.
 

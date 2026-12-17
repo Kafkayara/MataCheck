@@ -2,6 +2,7 @@
 function newCalibration() {
   return {
     verification: null,
+    preview: null,
     status: 'pending',
     stage: 'match1',
     first: null,
@@ -15,6 +16,7 @@ function newCalibration() {
 }
 function failCalibration(c) {
   c.verification = null;
+  c.preview = null;
   c.failures++;
   c.first = null;
   c.second = null;
@@ -73,12 +75,21 @@ function verifyCalibration(c, x, y) {
   c.message = 'Ukuran layar sudah dicocokkan dengan penggaris.';
   return true;
 }
-function calibrationMetrics(c) {
+function hasVerifiedScale(c) {
   if (c?.status !== 'valid' || ![c.first, c.second, c.scale].every((n) => Number.isFinite(n) && n > 0))
-    return '';
+    return false;
   const mean = (c.first + c.second) / 2;
-  const difference = Math.abs(c.first - c.second) / mean;
-  if (difference > 0.02 || mean / 100 !== c.scale) return '';
+  return (
+    Math.abs(c.first - c.second) / mean <= 0.02 &&
+    mean / 100 === c.scale &&
+    [c.verification?.horizontalMm, c.verification?.verticalMm].every(
+      (n) => Number.isFinite(n) && n >= 49 && n <= 51,
+    )
+  );
+}
+function calibrationMetrics(c) {
+  if (!hasVerifiedScale(c)) return '';
+  const difference = Math.abs(c.first - c.second) / ((c.first + c.second) / 2);
   const format = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 4 });
   return (
     ' Dua pencocokan 100 mm: ' +

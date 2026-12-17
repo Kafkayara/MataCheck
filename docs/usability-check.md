@@ -1,6 +1,12 @@
-# Uji penerimaan dan penggunaan MataCheck v0.19.0
+# Uji penerimaan dan penggunaan MataCheck v0.20.0
 
 Panduan ini mengikuti [status PRD](prd-status.md), terutama FR-03 sampai FR-07 dan FR-09/10. Semua hasil adalah penerimaan prototipe, bukan pengukuran ketajaman, diagnosis, resep, atau validasi klinis. Angka kalibrasi di bawah sudah ada pada aplikasi dan hanya merupakan toleransi rekayasa.
+
+## Pratinjau penggaris v0.20.0
+
+**BELUM DIUJI secara fisik.** Gunakan [salinan CSV](calibration-log-template.csv) di luar repositori. Setelah kalibrasi, ukur lebar dan tinggi luar E pada layar asli. Ambil satu baris per arah untuk percobaan yang sama. Tekan **Putar 90°** hingga keempat arah dicatat. Pisahkan ukuran aktual dalam mm dari dimensi browser dalam piksel CSS. Jangan mengukur gambar tangkapan layar. Catat bila pratinjau tidak muat atau terpotong.
+
+Buka demo dan minta peserta menjelaskan perbedaan contoh penggaris dengan simbol demo. Bandingkan arah pratinjau terakhir dan kedua dimensi yang dilaporkan dengan ekspor TXT. Ubah zoom sebelum akhir sesi, periksa apakah pratinjau lama hilang, lalu ulangi persiapan. Uji juga demo tanpa kalibrasi.
 
 ## Skenario tambahan v0.18.0
 

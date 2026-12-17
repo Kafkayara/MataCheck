@@ -213,6 +213,7 @@ function trialView({ eye, closed, solo, formState, page, q, paused, interrupted 
       </section>
       <aside>
         <h2>${solo() ? 'Masukkan jawabanmu' : 'Pendamping: masukkan jawaban'}</h2>
+        <p id="symbol-error" role="alert" hidden></p>
         <div class="pad">
           <span></span><button data-answer="atas" aria-label="Atas" ${paused ? 'disabled' : ''}>↑</button
           ><span></span
@@ -309,6 +310,8 @@ function reportView({
           Ukuran layar: ${calibrationLabel()}. Pencocokan ini belum digunakan untuk menilai penglihatan.
         </p>
         <p id="calibration-evidence">${calibrationEvidence(formState.calibration)}</p>
+        <p id="stimulus-evidence">Simbol latihan dan demo tetap ${DEMO_SIDE_PX} piksel CSS per sisi. Jarak tidak mengubah ukurannya.</p>
+        <p id="preview-evidence">Pratinjau penggaris terpisah dari demo. ${previewDescription(formState.calibration)}</p>
         <p>${distanceLabel()}</p>
         <p id="session-age">Usia: ${ageLabel()}. Catatan pengguna, bukan penetapan kelayakan tes.</p>
         <p>Kacamata / lensa kontak: ${correctionLabel()}. Dicatat dari pilihan pengguna.</p>
@@ -406,6 +409,13 @@ function calibrationView(c) {
         <h2 id="cal-record">Catatan penggaris</h2>
         <p>${calibrationEvidence(c)}</p>
         <p>Ukuran ini belum digunakan untuk mengatur simbol demo. Ulangi pencocokan jika berpindah monitor atau mengubah zoom.</p>
+      </section>
+      <section class="ruler-check" aria-labelledby="ruler-title">
+        <h2 id="ruler-title">Periksa ukuran huruf E</h2>
+        <p>Ukur lebar dan tinggi dari tepi luar huruf dengan penggaris. Putar huruf untuk memeriksa sisi lain. Ini contoh ukuran layar, bukan soal simulasi.</p>
+        <div id="ruler-frame" role="img" aria-label="Contoh huruf E"></div>
+        <div class="actions"><button id="rotate-ruler" type="button">Putar 90°</button></div>
+        <p id="ruler-size" role="status"></p>
       </section>
       <button class="primary" data-go="2">Kembali ke persiapan</button>`;
   } else if (c.status === 'stale') {

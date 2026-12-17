@@ -1,5 +1,13 @@
 # Verifikasi MataCheck
 
+## v0.20.0 | 17 Desember 2026
+
+- Basis 949fc5a. Build preview, npm test, persiapan fixture dan git diff --check lulus. Chrome lokal keluar dengan kode 2147483651 sebelum menjalankan skenario.
+- Edge headless lulus 656 assertion per viewport (1366x768, 768x1024, 375x812, 320x568, 812x375), total 3.280. Pemeriksaan API privasi dan pemuatan ulang sesi parsial lulus.
+- Skenario baru mencakup empat arah pratinjau, penolakan ruang terlalu sempit, fokus tombol putar, invalidasi, ukuran demo yang berubah, pemisahan catatan dan ekspor TXT. Tes Node mencakup SVG hilang, terpotong dan skala tidak sah.
+- Pada tangkapan layar dengan viewport tetap, dua pencocokan sintetis 380 piksel CSS menghasilkan contoh 190 x 190 piksel CSS. Perubahan viewport Edge dari 670x645 ke 700x740 memicu kalibrasi ulang. Kedua observasi hanya menguji perilaku browser.
+- **BELUM DIUJI** dengan penggaris fisik lintas perangkat, pengguna, pembaca layar dan PDF nyata. CI dan produksi belum diverifikasi. Tidak ada metode pengukuran klinis yang diaktifkan.
+
 ## v0.19.0 | 17 Desember 2026
 
 - Basis lokal a019df6. Build preview, npm test, persiapan fixture dan git diff --check lulus. Chrome lokal keluar dengan kode 2147483651 sebelum menjalankan skenario.

@@ -986,10 +986,11 @@
   display: block;
   line-height: 0;
 }
-#mata .demo-e {
+#mata .demo-e,
+#mata .ruler-e {
   display: block;
-  width: 120px;
-  height: 120px;
+  max-width: none;
+  flex: none;
   fill: #111;
   transform-origin: 50% 50%;
 }
@@ -1321,6 +1322,27 @@
     grid-column: 1 / -1;
   }
 }
+
+#mata .ruler-check {
+  margin: 24px 0;
+  border-block: 1px solid var(--mc-line);
+  padding: 20px 0;
+}
+#mata #ruler-frame {
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid var(--mc-line);
+  padding: 20px 0;
+  overflow: hidden;
+}
+#mata #ruler-frame:empty {
+  padding: 0;
+  border-block: 0;
+}
+#mata #ruler-size {
+  font-variant-numeric: tabular-nums;
+}
 </style>
 
 
@@ -1430,6 +1452,7 @@ function canVisit(n, formState, answers) {
 function newCalibration() {
   return {
     verification: null,
+    preview: null,
     status: 'pending',
     stage: 'match1',
     first: null,
@@ -1443,6 +1466,7 @@ function newCalibration() {
 }
 function failCalibration(c) {
   c.verification = null;
+  c.preview = null;
   c.failures++;
   c.first = null;
   c.second = null;
@@ -1501,12 +1525,21 @@ function verifyCalibration(c, x, y) {
   c.message = 'Ukuran layar sudah dicocokkan dengan penggaris.';
   return true;
 }
-function calibrationMetrics(c) {
+function hasVerifiedScale(c) {
   if (c?.status !== 'valid' || ![c.first, c.second, c.scale].every((n) => Number.isFinite(n) && n > 0))
-    return '';
+    return false;
   const mean = (c.first + c.second) / 2;
-  const difference = Math.abs(c.first - c.second) / mean;
-  if (difference > 0.02 || mean / 100 !== c.scale) return '';
+  return (
+    Math.abs(c.first - c.second) / mean <= 0.02 &&
+    mean / 100 === c.scale &&
+    [c.verification?.horizontalMm, c.verification?.verticalMm].every(
+      (n) => Number.isFinite(n) && n >= 49 && n <= 51,
+    )
+  );
+}
+function calibrationMetrics(c) {
+  if (!hasVerifiedScale(c)) return '';
+  const difference = Math.abs(c.first - c.second) / ((c.first + c.second) / 2);
   const format = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 4 });
   return (
     ' Dua pencocokan 100 mm: ' +
@@ -1544,12 +1577,86 @@ function calibrationEvidence(c) {
 function newDirections() {
   return Array.from({ length: 3 }, () => Math.floor(Math.random() * 4));
 }
-function demoSymbol(direction) {
-  if (!Number.isInteger(direction) || direction < 0 || direction > 3) return '';
-  return `<b aria-hidden="true"><svg class="demo-e" viewBox="0 0 5 5" focusable="false" style="transform:rotate(${direction * 90}deg)"><path d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z"/></svg></b>`;
+const DEMO_SIDE_PX = 120;
+const RULER_REFERENCE_MM = 50;
+const E_DIRECTIONS = ['Kanan', 'Bawah', 'Kiri', 'Atas'];
+
+function symbolSvg(direction, side, preview = false) {
+  if (!Number.isInteger(direction) || direction < 0 || direction >= E_DIRECTIONS.length) return '';
+  if (!Number.isFinite(side) || side <= 0) return '';
+  return `<svg class="${preview ? 'ruler-e' : 'demo-e'}" width="${side}" height="${side}"
+    viewBox="0 0 5 5" focusable="false" aria-hidden="true" style="transform:rotate(${direction * 90}deg)"><path d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z"/></svg>`;
 }
+
+function demoSymbol(direction) {
+  const svg = symbolSvg(direction, DEMO_SIDE_PX);
+  return svg ? '<b aria-hidden="true">' + svg + '</b>' : '';
+}
+
+// Reuse the ruler reference for a geometry check only. Never set trial sizes from this preview.
+function rulerSide(c) {
+  if (!hasVerifiedScale(c)) return null;
+  const side = RULER_REFERENCE_MM * c.scale;
+  return Number.isFinite(side) && side > 0 ? side : null;
+}
+
+function previewRecord(requested, rect, availableWidth, availableHeight, direction) {
+  if (
+    ![requested, rect.width, rect.height, availableWidth, availableHeight].every(
+      (n) => Number.isFinite(n) && n > 0,
+    )
+  )
+    return null;
+  if (
+    Math.max(requested, rect.width) > availableWidth ||
+    Math.max(requested, rect.height) > availableHeight
+  )
+    return null;
+  if (!Number.isInteger(direction) || direction < 0 || direction >= E_DIRECTIONS.length) return null;
+  return { requested, width: rect.width, height: rect.height, direction };
+}
+
+function previewDescription(c) {
+  const requested = rulerSide(c);
+  if (!requested) return 'Pratinjau ukuran fisik tidak tersedia tanpa kalibrasi yang berlaku.';
+  const record = c.preview;
+  const format = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 4 });
+  const target =
+    'Target sisi E ' +
+    RULER_REFERENCE_MM +
+    ' mm. Ukuran yang diminta ' +
+    format(requested) +
+    ' piksel CSS.';
+  if (!record || record.requested !== requested)
+    return target + ' Pratinjau tidak tersedia pada ruang tampilan ini.';
+  return (
+    target +
+    ' Ukuran yang dirender browser ' +
+    format(record.width) +
+    ' × ' +
+    format(record.height) +
+    ' piksel CSS. Arah terakhir: ' +
+    E_DIRECTIONS[record.direction] +
+    '. Ukuran fisik perlu diperiksa dengan penggaris.'
+  );
+}
+
+function demoFits(container) {
+  const svg = container?.querySelector('.demo-e');
+  if (!svg) return false;
+  const box = svg.getBoundingClientRect();
+  const frame = container.getBoundingClientRect();
+  return (
+    box.width === DEMO_SIDE_PX &&
+    box.height === DEMO_SIDE_PX &&
+    box.left >= frame.left &&
+    box.right <= frame.right &&
+    box.top >= frame.top &&
+    box.bottom <= frame.bottom
+  );
+}
+
 function trialLog(eye, answers, formState) {
-  const directions = ['Kanan', 'Bawah', 'Kiri', 'Atas'];
   const responses = {
     atas: 'Atas',
     kanan: 'Kanan',
@@ -1562,7 +1669,7 @@ function trialLog(eye, answers, formState) {
       const direction = formState.directions[eye][index];
       const symbol =
         Number.isInteger(direction) && direction >= 0 && direction < 4
-          ? directions[direction]
+          ? E_DIRECTIONS[direction]
           : 'Tidak tercatat';
       const response = Object.hasOwn(responses, answer) ? responses[answer] : 'Tidak tercatat';
       return (
@@ -1824,6 +1931,7 @@ function trialView({ eye, closed, solo, formState, page, q, paused, interrupted 
       </section>
       <aside>
         <h2>${solo() ? 'Masukkan jawabanmu' : 'Pendamping: masukkan jawaban'}</h2>
+        <p id="symbol-error" role="alert" hidden></p>
         <div class="pad">
           <span></span><button data-answer="atas" aria-label="Atas" ${paused ? 'disabled' : ''}>↑</button
           ><span></span
@@ -1920,6 +2028,8 @@ function reportView({
           Ukuran layar: ${calibrationLabel()}. Pencocokan ini belum digunakan untuk menilai penglihatan.
         </p>
         <p id="calibration-evidence">${calibrationEvidence(formState.calibration)}</p>
+        <p id="stimulus-evidence">Simbol latihan dan demo tetap ${DEMO_SIDE_PX} piksel CSS per sisi. Jarak tidak mengubah ukurannya.</p>
+        <p id="preview-evidence">Pratinjau penggaris terpisah dari demo. ${previewDescription(formState.calibration)}</p>
         <p>${distanceLabel()}</p>
         <p id="session-age">Usia: ${ageLabel()}. Catatan pengguna, bukan penetapan kelayakan tes.</p>
         <p>Kacamata / lensa kontak: ${correctionLabel()}. Dicatat dari pilihan pengguna.</p>
@@ -2018,6 +2128,13 @@ function calibrationView(c) {
         <p>${calibrationEvidence(c)}</p>
         <p>Ukuran ini belum digunakan untuk mengatur simbol demo. Ulangi pencocokan jika berpindah monitor atau mengubah zoom.</p>
       </section>
+      <section class="ruler-check" aria-labelledby="ruler-title">
+        <h2 id="ruler-title">Periksa ukuran huruf E</h2>
+        <p>Ukur lebar dan tinggi dari tepi luar huruf dengan penggaris. Putar huruf untuk memeriksa sisi lain. Ini contoh ukuran layar, bukan soal simulasi.</p>
+        <div id="ruler-frame" role="img" aria-label="Contoh huruf E"></div>
+        <div class="actions"><button id="rotate-ruler" type="button">Putar 90°</button></div>
+        <p id="ruler-size" role="status"></p>
+      </section>
       <button class="primary" data-go="2">Kembali ke persiapan</button>`;
   } else if (c.status === 'stale') {
     controls = '<button id="cal-retry" class="primary">Cocokkan ulang</button>';
@@ -2075,7 +2192,7 @@ function calibrationView(c) {
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.19.0';
+  const APP_VERSION = '0.20.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -2136,6 +2253,13 @@ function calibrationView(c) {
       now = performance.now();
     // Brief pointer lock prevents a double tap from answering the next symbol.
     if (pointer && (event.detail > 1 || now - lastPointerAnswerAt < 300)) return;
+    if (!demoFits(main.querySelector('.symbol'))) {
+      const warning = main.querySelector('#symbol-error');
+      warning.hidden = false;
+      warning.textContent =
+        'Simbol tidak tampil utuh. Jawaban belum dicatat. Periksa tampilan atau hentikan sesi.';
+      return;
+    }
     if (pointer) lastPointerAnswerAt = now;
     answers[page - 3].push(answer);
     q++;
@@ -2274,6 +2398,33 @@ function calibrationView(c) {
             ? 'Belum berhasil setelah tiga percobaan'
             : 'Tidak digunakan — sesi demo';
   }
+  function renderRulerPreview(c, direction) {
+    const frame = main.querySelector('#ruler-frame');
+    if (!frame) return;
+    const side = rulerSide(c);
+    const rotate = main.querySelector('#rotate-ruler');
+    const available = frame.clientWidth;
+    c.preview = null;
+    frame.replaceChildren();
+    if (side && side <= available && side <= innerHeight) {
+      frame.innerHTML = symbolSvg(direction, side, true);
+      const svg = frame.querySelector('svg');
+      if (svg)
+        c.preview = previewRecord(side, svg.getBoundingClientRect(), available, innerHeight, direction);
+    }
+    if (c.preview) {
+      frame.setAttribute(
+        'aria-label',
+        'Contoh huruf E menghadap ' + E_DIRECTIONS[direction].toLowerCase(),
+      );
+    } else {
+      frame.replaceChildren();
+      frame.setAttribute('aria-label', 'Pratinjau tidak tersedia');
+    }
+    rotate.disabled = !c.preview;
+    main.querySelector('#ruler-size').textContent = previewDescription(c);
+  }
+
   function fitCalibration() {
     const area = main.querySelector('#cal-area');
     if (!area) return;
@@ -2314,6 +2465,7 @@ function calibrationView(c) {
     c.scale = null;
     c.first = null;
     c.second = null;
+    c.preview = null;
     c.snapshot = null;
     c.message =
       'Tampilan berubah. Cocokkan ulang ukuran layar sebelum melanjutkan, atau pilih demo tanpa kalibrasi.';
@@ -2371,7 +2523,11 @@ function calibrationView(c) {
   function render() {
     root.dataset.screen = String(page);
     root.querySelector('#clear-session').hidden = page === PageId.HOME && !formState.completedAt;
-    if (page === PageId.CALIBRATION) main.innerHTML = calibrationView(formState.calibration);
+    if (page === PageId.CALIBRATION) {
+      const c = formState.calibration;
+      main.innerHTML = calibrationView(c);
+      if (c.status === 'valid') renderRulerPreview(c, c.preview?.direction ?? 0);
+    }
     if (page === PageId.HOME) main.innerHTML = homeView(action);
     if (page === PageId.SCREENING) main.innerHTML = screeningView(action);
     if (page === PageId.SETUP)
@@ -2949,6 +3105,10 @@ function calibrationView(c) {
       return;
     }
     if (page !== PageId.CALIBRATION || !main.contains(b)) return;
+    if (b.id === 'rotate-ruler') {
+      if (c.status === 'valid' && c.preview) renderRulerPreview(c, (c.preview.direction + 1) % 4);
+      return;
+    }
     if (b.id === 'cal-next-axis' || b.id === 'cal-prev-axis') {
       if (b.id === 'cal-next-axis' && !fitCalibration()) return;
       showRulerAxis(b.id === 'cal-next-axis');
@@ -2960,6 +3120,7 @@ function calibrationView(c) {
       c.scale = null;
       c.first = null;
       c.second = null;
+      c.preview = null;
       c.snapshot = null;
       go(PageId.SETUP);
       return;

@@ -24,3 +24,9 @@ Fokus review: layar sempit tidak memampatkan ukuran; nilai nonfinite ditolak; st
 6. Ulangi pada beberapa layar dan pengaturan zoom. Bandingkan hasil pengulangan pada kondisi yang sama dan galat tiap sumbu antarperangkat. Skala piksel CSS/mm dapat berbeda antarperangkat.
 
 Toleransi saat ini berasal dari [protokol rekayasa](protocol-and-calibration.md). Hasil otomatis tercatat di [verifikasi](verification.md). Pengujian ini tidak menetapkan ketajaman penglihatan.
+
+## Pratinjau E v0.20.0
+
+Setelah verifikasi dua sumbu, renderer SVG yang sama digunakan untuk memeriksa geometri pada acuan penggaris 50 mm. Sisi yang diminta dalam piksel CSS adalah 50 dikalikan skala rata-rata sesi. Browser melaporkan persegi pembatas yang dirender melalui getBoundingClientRect(). Empat rotasi menggunakan pusat yang sama. Jika ruang tidak mencukupi, pratinjau tidak ditampilkan. Pengukuran fisik tetap manual.
+
+Catatan hanya menyimpan orientasi dan dimensi pratinjau terakhir dalam memori sesi. Lewati kalibrasi, ubah tampilan sebelum akhir sesi, atau hapus sesi untuk membuang data pratinjau. Respons demo tetap terpisah. Integrasi ukuran berbasis jarak dan sudut untuk tiap mata menunggu profil yang ditinjau profesional serta bukti uji perangkat.

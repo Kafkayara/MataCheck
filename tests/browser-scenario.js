@@ -25,7 +25,7 @@
       assert(filename==='MataCheck-catatan-simulasi.txt','Export filename missing');
       assert(report.querySelectorAll('.response-log li').length===expectedResponses,'Export report has wrong response count');
       for(const row of report.querySelectorAll('.response-log li'))assert(contents.includes(row.innerText),'Export lost a symbol/response pair');
-      for(const selector of ['#session-start','#session-end','#session-age','#calibration-evidence','#session-quality','#quality-resets'])assert(contents.includes(find(selector).innerText),'Export missing '+selector);
+      for(const selector of ['#session-start','#session-end','#session-age','#calibration-evidence','#stimulus-evidence','#preview-evidence','#session-quality','#quality-resets'])assert(contents.includes(find(selector).innerText),'Export missing '+selector);
       const warning=find('#incomplete-session');
       if(warning)assert(contents.includes(warning.innerText),'Export lost incomplete-session warning');
       assert(!report.querySelector('button'),'Export report contains controls');
@@ -147,6 +147,10 @@
       assert(find('.demo-e')?.getAttribute('viewBox')==='0 0 5 5','Geometric symbol missing');
       assert(find('.demo-e').getBoundingClientRect().width===120,'Demo symbol resized');
       if(eye===3){
+        const demo=find('.demo-e');
+        demo.style.width='100px';click('[data-answer="atas"]');
+        assert(!find('#symbol-error').hidden && find('.kicker').textContent===progress,'Wrong size accepted an answer');
+        demo.style.removeProperty('width');
         find('[data-answer="atas"]').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
         const afterFirst=find('.kicker').textContent;
         find('[data-answer="atas"]').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:2}));
@@ -295,6 +299,7 @@
     match();match();fit();
     assert(find('#axis-x svg').getBoundingClientRect().width===112 && find('#axis-y').hidden,'Wrong horizontal geometry');
     assert(!find('.cal-result'),'Scale exposed before verification');
+    assert(!find('.ruler-e'),'Premature preview');
     find('#cal-x').value='50';click('#cal-next-axis');
     assert(find('#axis-y svg').getBoundingClientRect().height===112 && find('#axis-x').hidden,'Wrong vertical geometry');
     assert(document.activeElement===find('#cal-y'),'Vertical input not focused');
@@ -302,12 +307,28 @@
     click('#cal-next-axis');find('#cal-y').value='50';click('#cal-verify');
     assert(find('.cal-result').textContent.includes('200 dan 200 piksel CSS') && find('.cal-result').textContent.includes('2 piksel CSS/mm'),'Missing scale evidence');
     assert(find('#cal-message').textContent.includes('sudah dicocokkan'),'Calibration did not complete');
+    const rotate=find('#rotate-ruler');
+    rotate.focus();
+    for(const angle of [0,90,180,270]) {
+      const preview=find('.ruler-e');
+      assert(preview,'Verified scale did not render preview');
+      const size=preview.getBoundingClientRect();
+      assert(size.width===100 && size.height===100 && preview.style.transform==='rotate('+angle+'deg)','Calibration preview sizing or rotation wrong');
+      assert(!find('[data-answer]') && !find('.demo-e'),'Ruler preview exposed trial controls');
+      rotate.click();
+    }
+    assert(document.activeElement===rotate && find('#ruler-size').textContent.includes('100 × 100'),'Rotation lost focus or rendered size');
+    find('#ruler-frame').style.width='90px';
+    rotate.click();
+    assert(!find('.ruler-e') && rotate.disabled,'Narrow preview silently scaled down');
+    fit();
     click('[data-go="2"]');assert(!find('#next').disabled,'Valid calibration blocked demo');
     click('#next');click('[data-practice="kanan"]');click('#next');click('#ready');click('[data-answer="atas"]');
     // Exercise the same invalidation used by display signals.
     window.dispatchEvent(new Event('resize'));assert(find('[data-answer]'),'Unchanged viewport invalidated calibration');
     click('#cal-screen-change');screen(8);assert(find('#cal-retry')&&!find('[data-answer]'),'Manual invalidation did not stop trial');
     assert(!find('.cal-result'),'Stale scale remains visible');
+    assert(!find('#ruler-frame'),'Stale ruler preview remains visible');
     click('#cal-retry');match();match();find('#cal-x').value='49,5';click('#cal-next-axis');find('#cal-y').value='50.5';click('#cal-verify');click('[data-go="2"]');
     assert(find('#next').disabled && [...document.querySelectorAll('.setup')].every(field=>!field.checked),'Display change retained confirmations');
     check('.setup');check('label.check:nth-of-type(2) .setup');
@@ -318,6 +339,7 @@
     assert(find('#quality-resets').textContent.includes('Tampilan atau kalibrasi berubah: 1 kali'),'Display reset missing from summary');
     assert(find('#calibration-evidence').textContent.includes('horizontal 49,5 mm; vertikal 50,5 mm'),'Report lost current ruler readings');
     assert(find('#calibration-evidence').textContent.includes('Selisih relatif: 0%'),'Missing scale comparison in report');
+    assert(find('#preview-evidence').textContent.includes('100 × 100') && find('#stimulus-evidence').textContent.includes('120 piksel CSS'),'Report mixed ruler and demo dimensions');
     verifyTextExport(6);
     click('#restart');check('[value="no"]');check('#consent');click('#next');
     check('[name=mode][value=solo]');check('.setup');check('label.check:nth-of-type(2) .setup');click('#cal-open');

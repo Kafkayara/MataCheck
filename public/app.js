@@ -41,7 +41,7 @@
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.19.0';
+  const APP_VERSION = '0.20.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -102,6 +102,13 @@
       now = performance.now();
     // Brief pointer lock prevents a double tap from answering the next symbol.
     if (pointer && (event.detail > 1 || now - lastPointerAnswerAt < 300)) return;
+    if (!demoFits(main.querySelector('.symbol'))) {
+      const warning = main.querySelector('#symbol-error');
+      warning.hidden = false;
+      warning.textContent =
+        'Simbol tidak tampil utuh. Jawaban belum dicatat. Periksa tampilan atau hentikan sesi.';
+      return;
+    }
     if (pointer) lastPointerAnswerAt = now;
     answers[page - 3].push(answer);
     q++;
@@ -240,6 +247,33 @@
             ? 'Belum berhasil setelah tiga percobaan'
             : 'Tidak digunakan — sesi demo';
   }
+  function renderRulerPreview(c, direction) {
+    const frame = main.querySelector('#ruler-frame');
+    if (!frame) return;
+    const side = rulerSide(c);
+    const rotate = main.querySelector('#rotate-ruler');
+    const available = frame.clientWidth;
+    c.preview = null;
+    frame.replaceChildren();
+    if (side && side <= available && side <= innerHeight) {
+      frame.innerHTML = symbolSvg(direction, side, true);
+      const svg = frame.querySelector('svg');
+      if (svg)
+        c.preview = previewRecord(side, svg.getBoundingClientRect(), available, innerHeight, direction);
+    }
+    if (c.preview) {
+      frame.setAttribute(
+        'aria-label',
+        'Contoh huruf E menghadap ' + E_DIRECTIONS[direction].toLowerCase(),
+      );
+    } else {
+      frame.replaceChildren();
+      frame.setAttribute('aria-label', 'Pratinjau tidak tersedia');
+    }
+    rotate.disabled = !c.preview;
+    main.querySelector('#ruler-size').textContent = previewDescription(c);
+  }
+
   function fitCalibration() {
     const area = main.querySelector('#cal-area');
     if (!area) return;
@@ -280,6 +314,7 @@
     c.scale = null;
     c.first = null;
     c.second = null;
+    c.preview = null;
     c.snapshot = null;
     c.message =
       'Tampilan berubah. Cocokkan ulang ukuran layar sebelum melanjutkan, atau pilih demo tanpa kalibrasi.';
@@ -337,7 +372,11 @@
   function render() {
     root.dataset.screen = String(page);
     root.querySelector('#clear-session').hidden = page === PageId.HOME && !formState.completedAt;
-    if (page === PageId.CALIBRATION) main.innerHTML = calibrationView(formState.calibration);
+    if (page === PageId.CALIBRATION) {
+      const c = formState.calibration;
+      main.innerHTML = calibrationView(c);
+      if (c.status === 'valid') renderRulerPreview(c, c.preview?.direction ?? 0);
+    }
     if (page === PageId.HOME) main.innerHTML = homeView(action);
     if (page === PageId.SCREENING) main.innerHTML = screeningView(action);
     if (page === PageId.SETUP)
@@ -915,6 +954,10 @@
       return;
     }
     if (page !== PageId.CALIBRATION || !main.contains(b)) return;
+    if (b.id === 'rotate-ruler') {
+      if (c.status === 'valid' && c.preview) renderRulerPreview(c, (c.preview.direction + 1) % 4);
+      return;
+    }
     if (b.id === 'cal-next-axis' || b.id === 'cal-prev-axis') {
       if (b.id === 'cal-next-axis' && !fitCalibration()) return;
       showRulerAxis(b.id === 'cal-next-axis');
@@ -926,6 +969,7 @@
       c.scale = null;
       c.first = null;
       c.second = null;
+      c.preview = null;
       c.snapshot = null;
       go(PageId.SETUP);
       return;

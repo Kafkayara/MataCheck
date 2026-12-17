@@ -976,10 +976,11 @@ body {
   display: block;
   line-height: 0;
 }
-#mata .demo-e {
+#mata .demo-e,
+#mata .ruler-e {
   display: block;
-  width: 120px;
-  height: 120px;
+  max-width: none;
+  flex: none;
   fill: #111;
   transform-origin: 50% 50%;
 }
@@ -1310,4 +1311,25 @@ body {
   #mata #cal-reset {
     grid-column: 1 / -1;
   }
+}
+
+#mata .ruler-check {
+  margin: 24px 0;
+  border-block: 1px solid var(--mc-line);
+  padding: 20px 0;
+}
+#mata #ruler-frame {
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid var(--mc-line);
+  padding: 20px 0;
+  overflow: hidden;
+}
+#mata #ruler-frame:empty {
+  padding: 0;
+  border-block: 0;
+}
+#mata #ruler-size {
+  font-variant-numeric: tabular-nums;
 }
