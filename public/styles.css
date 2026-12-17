@@ -1249,3 +1249,65 @@ body {
     padding: 6px 10px;
   }
 }
+
+/* Ruler geometry must stay at its CSS size, even in narrow viewports. */
+#mata .cal-area {
+  background: white;
+  border: 1px solid var(--mc-control);
+  border-radius: 6px;
+  padding: 14px 0;
+  margin: 16px 0;
+}
+#mata .cal-area h2 {
+  font-size: 17px;
+  margin: 0 12px 14px;
+  text-align: center;
+}
+#mata .cal-line {
+  margin: 10px auto;
+  stroke: #182e26;
+}
+#mata #cal-width {
+  display: block;
+  min-height: 44px;
+  margin: 0;
+  accent-color: #235844;
+}
+#mata #cal-message:not(:empty),
+#mata .cal-result {
+  background: #e3eddf;
+  border-left: 4px solid #39705a;
+  padding: 14px 18px;
+  margin: 18px 0;
+}
+#mata #cal-fit {
+  margin: 12px 0;
+}
+#mata #cal-message:focus {
+  outline: 2px solid var(--mc-focus);
+  outline-offset: 3px;
+}
+#mata .cal-result p {
+  margin-bottom: 0;
+}
+#mata .cal-result h2 {
+  margin-top: 0;
+}
+#mata #cal-x,
+#mata #cal-y {
+  min-height: 48px;
+  border-radius: 5px;
+}
+@media screen and (max-width: 520px) {
+  #mata .cal-adjust.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  #mata .cal-adjust button {
+    padding: 8px;
+  }
+  #mata #cal-reset {
+    grid-column: 1 / -1;
+  }
+}

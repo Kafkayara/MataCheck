@@ -5,6 +5,7 @@ function newCalibration() {
     status: 'pending',
     stage: 'match1',
     first: null,
+    second: null,
     scale: null,
     width: 300,
     failures: 0,
@@ -16,6 +17,7 @@ function failCalibration(c) {
   c.verification = null;
   c.failures++;
   c.first = null;
+  c.second = null;
   c.scale = null;
   c.stage = 'match1';
   c.width = 300;
@@ -40,10 +42,11 @@ function recordMatch(c, pixels) {
     return;
   }
   const average = (c.first + pixels) / 2;
-  if (Math.abs(c.first - pixels) / average > 0.02) {
+  if (!Number.isFinite(average) || Math.abs(c.first - pixels) / average > 0.02) {
     failCalibration(c);
     return;
   }
+  c.second = pixels;
   c.scale = average / 100;
   c.stage = 'verify';
   c.message = 'Ukur kedua garis verifikasi dengan penggaris.';
@@ -70,6 +73,25 @@ function verifyCalibration(c, x, y) {
   c.message = 'Ukuran layar sudah dicocokkan dengan penggaris.';
   return true;
 }
+function calibrationMetrics(c) {
+  if (c?.status !== 'valid' || ![c.first, c.second, c.scale].every((n) => Number.isFinite(n) && n > 0))
+    return '';
+  const mean = (c.first + c.second) / 2;
+  const difference = Math.abs(c.first - c.second) / mean;
+  if (difference > 0.02 || mean / 100 !== c.scale) return '';
+  const format = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 4 });
+  return (
+    ' Dua pencocokan 100 mm: ' +
+    format(c.first) +
+    ' dan ' +
+    format(c.second) +
+    ' piksel CSS. Selisih relatif: ' +
+    format(difference * 100) +
+    '%. Skala rata-rata: ' +
+    format(c.scale) +
+    ' piksel CSS/mm.'
+  );
+}
 function calibrationEvidence(c) {
   const v = c?.verification;
   if (
@@ -83,7 +105,8 @@ function calibrationEvidence(c) {
     String(v.horizontalMm).replace('.', ',') +
     ' mm; vertikal ' +
     String(v.verticalMm).replace('.', ',') +
-    ' mm. Acuan garis verifikasi 50 mm (rekayasa). Bukan pengukuran otomatis atau validasi klinis.'
+    ' mm. Acuan garis verifikasi 50 mm (rekayasa). Bukan pengukuran otomatis atau validasi klinis.' +
+    calibrationMetrics(c)
   );
 }
 // CALIBRATION MODEL END

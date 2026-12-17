@@ -41,7 +41,7 @@
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.18.0';
+  const APP_VERSION = '0.19.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -211,6 +211,7 @@
     return `<section class="cal-summary">${intro}<p>Ukur dengan meteran dari bidang layar pada posisi simbol ke posisi mata, bukan ke keyboard atau tepi meja. Tandai posisi duduk. Aplikasi belum menetapkan jarak tes; catatan ini belum digunakan untuk mengukur penglihatan.</p><label for="distance-cm">Jarak yang diukur (cm)</label><input id="distance-cm" type="text" inputmode="decimal" autocomplete="off" aria-describedby="distance-error"><label class="check"><input id="distance-measured" type="checkbox">Saya mengukur jarak dengan meteran fisik.</label><label class="check"><input id="distance-stable" type="checkbox">Layar dan posisi duduk stabil.</label><label class="check"><input id="distance-input" type="checkbox">${solo() ? 'Saya dapat menjawab dari posisi ini tanpa maju ke laptop, misalnya dengan keyboard nirkabel.' : 'Pendamping dapat memasukkan jawaban sementara peserta tetap di posisi ukur.'}</label><p id="distance-error" role="alert"></p><div class="actions"><button id="distance-save">Simpan catatan jarak</button><button id="distance-skip">Lanjut tanpa catatan jarak</button></div></section>`;
   }
 
+  // DISPLAY SNAPSHOT START
   function displaySnapshot() {
     return JSON.stringify([
       innerWidth,
@@ -219,10 +220,14 @@
       window.visualViewport?.scale ?? 1,
       screen.width,
       screen.height,
+      screen.availWidth,
+      screen.availHeight,
       screen.orientation?.type ?? '',
+      screen.orientation?.angle ?? null,
       !!document.fullscreenElement,
     ]);
   }
+  // DISPLAY SNAPSHOT END
   function calibrationLabel() {
     const status = formState.calibration?.status;
     return status === 'valid'
@@ -235,32 +240,34 @@
             ? 'Belum berhasil setelah tiga percobaan'
             : 'Tidak digunakan — sesi demo';
   }
-  function calibrationLine(length, vertical = false) {
-    return `<svg class="cal-line ${vertical ? 'vertical' : ''}" width="${vertical ? 24 : length + 12}" height="${vertical ? length + 12 : 24}" aria-hidden="true"><path d="${vertical ? `M12 6V${length + 6}M4 6H20M4 ${length + 6}H20` : `M6 12H${length + 6}M6 4V20M${length + 6} 4V20`}"/></svg>`;
-  }
-  function calibrationView() {
-    const c = formState.calibration;
-    let controls = '';
-    if (c.status === 'pending' && c.stage !== 'verify')
-      controls = `<p>Pencocokan ${c.stage === 'match1' ? '1' : '2'} dari 2. Samakan jarak antara pusat kedua tanda dengan <strong>10 cm</strong> pada penggaris fisik. Ukur dari angka 0, bukan tepi penggaris. Dekatkan tanpa menekan layar.</p><div class="cal-area" id="cal-area">${calibrationLine(c.width)}</div><label for="cal-width">Panjang garis</label><input id="cal-width" type="range" min="100" max="900" step="0.1" value="${c.width}"><div class="actions"><button data-cal-adjust="-1">Lebih pendek</button><button data-cal-adjust="1">Lebih panjang</button><button id="cal-reset">Reset garis</button></div><p id="cal-fit" class="helper"></p><button id="cal-match" class="primary">Sesuai penggaris</button>`;
-    if (c.status === 'pending' && c.stage === 'verify')
-      controls = `<p>Ukur jarak antara pusat tanda pada kedua garis berikut. Masukkan ukuran yang benar-benar terbaca, dalam milimeter.</p><div class="cal-area" id="cal-area">${calibrationLine(c.scale * 50)}${calibrationLine(c.scale * 50, true)}</div><label for="cal-x">Garis horizontal (mm)</label><input id="cal-x" type="text" inputmode="decimal" autocomplete="off"><label for="cal-y">Garis vertikal (mm)</label><input id="cal-y" type="text" inputmode="decimal" autocomplete="off"><p id="cal-fit" class="helper"></p><button id="cal-verify" class="primary">Periksa ukuran</button>`;
-    if (c.status === 'valid')
-      controls =
-        '<p>Kalibrasi ini hanya mencocokkan ukuran layar. Demo berikutnya belum menggunakan ukuran ini untuk mengukur penglihatan.</p><button class="primary" data-go="2">Kembali ke persiapan</button>';
-    if (c.status === 'stale')
-      controls = '<button id="cal-retry" class="primary">Cocokkan ulang</button>';
-    return `<h1 tabindex="-1">Cocokkan ukuran layar.</h1><p>Siapkan penggaris fisik. Tetap gunakan layar dan zoom yang sama setelah pencocokan.</p><p id="cal-message" role="status">${c.message}</p>${controls}<p class="helper">Percobaan yang belum sesuai: ${c.failures} dari 3. Ini uji persiapan layar, bukan pemeriksaan mata.</p><div class="actions"><button id="cal-skip">Lanjut demo tanpa kalibrasi</button><button id="cal-screen-change">Saya memindahkan layar / mengubah tampilan</button></div>`;
-  }
   function fitCalibration() {
     const area = main.querySelector('#cal-area');
     if (!area) return;
-    const fits = area.scrollWidth <= area.clientWidth;
-    const button = main.querySelector('#cal-match,#cal-verify');
-    if (button) button.disabled = !fits;
-    main.querySelector('#cal-fit').textContent = fits
+    const vertical = !!main.querySelector('#axis-y:not([hidden])');
+    const line = area.querySelector(vertical ? '#axis-y svg' : '#axis-x svg, :scope > svg');
+    const rect = line.getBoundingClientRect();
+    const fits =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.width <= area.clientWidth &&
+      (!vertical || rect.height <= innerHeight);
+    const button = main.querySelector(vertical ? '#cal-verify' : '#cal-match,#cal-next-axis');
+    button.disabled = !fits;
+    const hint = main.querySelector('#cal-fit');
+    const message = fits
       ? 'Pastikan kedua tanda terlihat utuh.'
-      : 'Garis tidak muat. Pendekkan jika masih sesuai penggaris, atau gunakan layar lebih besar. Jangan mengubah zoom setelah pencocokan.';
+      : 'Garis tidak muat. Gunakan layar lebih besar atau lanjut tanpa kalibrasi. Jangan memendekkan garis hanya agar muat.';
+    if (hint.textContent !== message) hint.textContent = message;
+    return fits;
+  }
+  function showRulerAxis(vertical) {
+    for (const prefix of ['axis', 'reading']) {
+      main.querySelector('#' + prefix + '-x').hidden = vertical;
+      main.querySelector('#' + prefix + '-y').hidden = !vertical;
+    }
+    fitCalibration();
+    main.querySelector('#cal-area').scrollIntoView({ block: 'nearest' });
+    main.querySelector(vertical ? '#cal-y' : '#cal-x').focus();
   }
   // INVALIDATE START
   function invalidateCalibration() {
@@ -272,6 +279,7 @@
     c.verification = null;
     c.scale = null;
     c.first = null;
+    c.second = null;
     c.snapshot = null;
     c.message =
       'Tampilan berubah. Cocokkan ulang ukuran layar sebelum melanjutkan, atau pilih demo tanpa kalibrasi.';
@@ -329,7 +337,7 @@
   function render() {
     root.dataset.screen = String(page);
     root.querySelector('#clear-session').hidden = page === PageId.HOME && !formState.completedAt;
-    if (page === PageId.CALIBRATION) main.innerHTML = calibrationView();
+    if (page === PageId.CALIBRATION) main.innerHTML = calibrationView(formState.calibration);
     if (page === PageId.HOME) main.innerHTML = homeView(action);
     if (page === PageId.SCREENING) main.innerHTML = screeningView(action);
     if (page === PageId.SETUP)
@@ -568,7 +576,9 @@
     formState.qualityResets = { display: 0, position: 0, correction: 0 };
     formState.distance = null;
     formState.distanceEditing = false;
-    formState.calibration = null;
+    // A mode change clears the scale but cannot renew the session's attempt budget.
+    const failures = formState.calibration?.failures ?? 0;
+    formState.calibration = failures ? { status: 'skipped', failures } : null;
     formState.setup = [false, false];
     clearProgress();
     render();
@@ -872,7 +882,7 @@
   });
 
   root.addEventListener('input', (e) => {
-    if (e.target.id === 'cal-width') {
+    if (page === PageId.CALIBRATION && e.target.id === 'cal-width' && main.contains(e.target)) {
       const c = formState.calibration;
       if (c?.status !== 'pending') return;
       c.width = Number(e.target.value);
@@ -904,12 +914,18 @@
       invalidateCalibration();
       return;
     }
-    if (page !== PageId.CALIBRATION) return;
+    if (page !== PageId.CALIBRATION || !main.contains(b)) return;
+    if (b.id === 'cal-next-axis' || b.id === 'cal-prev-axis') {
+      if (b.id === 'cal-next-axis' && !fitCalibration()) return;
+      showRulerAxis(b.id === 'cal-next-axis');
+      return;
+    }
     if (b.id === 'cal-skip') {
       c.status = 'skipped';
       c.verification = null;
       c.scale = null;
       c.first = null;
+      c.second = null;
       c.snapshot = null;
       go(PageId.SETUP);
       return;
@@ -919,10 +935,22 @@
       formState.calibration = newCalibration();
       formState.calibration.failures = failures;
     }
-    if (b.id === 'cal-reset' && c.status === 'pending') c.width = c.stage === 'match2' ? 240 : 300;
-    if (b.dataset.calAdjust && c.status === 'pending')
-      c.width = Math.max(100, Math.min(900, c.width + Number(b.dataset.calAdjust)));
+    if (b.id === 'cal-reset' || b.dataset.calAdjust) {
+      const slider = main.querySelector('#cal-width');
+      if (!slider) return;
+      slider.value =
+        b.id === 'cal-reset'
+          ? c.stage === 'match2'
+            ? c.first > 300
+              ? 240
+              : 360
+            : 300
+          : Number(slider.value) + Number(b.dataset.calAdjust);
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     if (b.id === 'cal-match' && c.status === 'pending') {
+      if (!fitCalibration()) return;
       const box = main.querySelector('.cal-line').getBoundingClientRect();
       if (c.snapshot && c.snapshot !== displaySnapshot()) {
         invalidateCalibration();
@@ -932,6 +960,7 @@
       recordMatch(c, box.width - 12);
     }
     if (b.id === 'cal-verify' && c.status === 'pending') {
+      if (main.querySelector('#axis-y').hidden || !fitCalibration()) return;
       if (c.snapshot !== displaySnapshot()) {
         invalidateCalibration();
         return;
@@ -941,10 +970,11 @@
     }
     render();
     fitCalibration();
-    main.querySelector('#cal-width,#cal-x,[data-go="2"],#cal-skip')?.focus();
+    main.querySelector('#cal-message')?.focus();
   });
   for (const event of ['resize', 'orientationchange']) window.addEventListener(event, checkCalibration);
   window.visualViewport?.addEventListener('resize', checkCalibration);
+  screen.orientation?.addEventListener?.('change', checkCalibration);
   document.addEventListener('fullscreenchange', checkCalibration);
   window.addEventListener('focus', restoreSessionFocus);
   window.addEventListener('pageshow', (e) => {

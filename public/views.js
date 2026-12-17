@@ -352,3 +352,70 @@ function reportView({
       </button>
     </div>`;
 }
+
+// Calibration is an engineering check. Keep the reference readings hidden until both axes are submitted.
+function calibrationLine(length, vertical = false) {
+  const end = length + 6;
+  const path = vertical
+    ? `M12 6V${end}M4 6H20M4 ${end}H20`
+    : `M6 12H${end}M6 4V20M${end} 4V20`;
+  return `<svg class="cal-line" width="${vertical ? 24 : length + 12}" height="${vertical ? length + 12 : 24}"
+    aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function calibrationView(c) {
+  const matching = c.status === 'pending' && c.stage !== 'verify';
+  let controls = '';
+  if (matching) {
+    controls = `
+      <h2>Pencocokan ${c.stage === 'match1' ? 1 : 2} dari 2</h2>
+      <p id="cal-guide">Sejajarkan angka <strong>0</strong> pada penggaris dengan pusat tanda kiri.
+        Atur garis sampai pusat tanda kanan tepat di <strong>10 cm</strong>. Jangan tekan layar.</p>
+      <div class="cal-area" id="cal-area">${calibrationLine(c.width)}</div>
+      <label for="cal-width">Panjang garis</label>
+      <input id="cal-width" type="range" min="100" max="900" step="0.1" value="${c.width}" aria-describedby="cal-guide cal-fit">
+      <div class="actions cal-adjust">
+        <button data-cal-adjust="-1">Lebih pendek</button>
+        <button data-cal-adjust="1">Lebih panjang</button>
+        <button id="cal-reset">Reset garis</button>
+      </div>
+      <p id="cal-fit" class="helper" role="status"></p>
+      <button id="cal-match" class="primary" aria-describedby="cal-fit">Sesuai penggaris</button>`;
+  } else if (c.status === 'pending') {
+    controls = `
+      <p id="cal-guide">Ukur dari pusat tanda pertama ke pusat tanda kedua. Masukkan angka yang terbaca dalam milimeter, tanpa satuan.</p>
+      <div id="cal-area" class="cal-area">
+        <div id="axis-x"><h2>1 dari 2 · Horizontal</h2>${calibrationLine(c.scale * 50)}</div>
+        <div id="axis-y" hidden><h2>2 dari 2 · Vertikal</h2>${calibrationLine(c.scale * 50, true)}</div>
+      </div>
+      <p id="cal-fit" class="helper" role="status"></p>
+      <div id="reading-x">
+        <label for="cal-x">Garis horizontal (mm)</label>
+        <input id="cal-x" type="text" inputmode="decimal" autocomplete="off" aria-describedby="cal-guide cal-fit">
+        <button id="cal-next-axis" class="primary">Ukur garis vertikal</button>
+      </div>
+      <div id="reading-y" hidden>
+        <label for="cal-y">Garis vertikal (mm)</label>
+        <input id="cal-y" type="text" inputmode="decimal" autocomplete="off" aria-describedby="cal-guide cal-fit">
+        <div class="actions"><button id="cal-prev-axis">Kembali ke horizontal</button>
+        <button id="cal-verify" class="primary">Periksa ukuran</button></div>
+      </div>`;
+  } else if (c.status === 'valid') {
+    controls = `
+      <section class="cal-result" aria-labelledby="cal-record">
+        <h2 id="cal-record">Catatan penggaris</h2>
+        <p>${calibrationEvidence(c)}</p>
+        <p>Ukuran ini belum digunakan untuk mengatur simbol demo. Ulangi pencocokan jika berpindah monitor atau mengubah zoom.</p>
+      </section>
+      <button class="primary" data-go="2">Kembali ke persiapan</button>`;
+  } else if (c.status === 'stale') {
+    controls = '<button id="cal-retry" class="primary">Cocokkan ulang</button>';
+  }
+  return `<h1 tabindex="-1">Cocokkan ukuran layar</h1>
+    <p>Gunakan penggaris fisik. Pertahankan layar, orientasi, dan zoom yang sama.</p>
+    <p id="cal-message" role="status" tabindex="-1">${c.message}</p>
+    ${controls}
+    <p class="helper">Percobaan yang belum sesuai: ${c.failures} dari 3. Ini uji persiapan layar, bukan pemeriksaan mata.</p>
+    <div class="actions"><button id="cal-skip">Lanjut demo tanpa kalibrasi</button>
+    <button id="cal-screen-change">Saya memindahkan layar / mengubah tampilan</button></div>`;
+}

@@ -2,7 +2,7 @@
 
 Tujuan: implementasi bagian 5 spesifikasi protocol-and-calibration.md sebagai uji rekayasa opsional dalam Persiapan. Alur demo tetap tersedia tanpa penggaris dan tidak menjadi tes pengukuran. Tidak mengaktifkan jarak atau hasil klinis.
 
-Arsitektur: fungsi kalibrasi murni dan UI pada public/app.js, tanpa dependensi baru; CSS di public/styles.css, preview dari generator yang ada. State kalibrasi tidak persisten.
+Arsitektur: model di public/calibration.js, tampilan di public/views.js, pengendali di public/app.js, tanpa dependensi baru; CSS di public/styles.css, preview dari generator yang ada. State kalibrasi tidak persisten.
 
 - [x] Uji fungsi asli: dua panjang positif, toleransi konsistensi 2%, verifikasi dua sumbu 49–51 mm, gagal tiga kali, reset garis tidak menghapus penghitung.
 - [x] Tambah subhalaman kalibrasi, slider dan kontrol +/-; endpoint SVG terukur, pengulangan dari panjang awal berbeda, konfirmasi dua sumbu, jalur kembali ke demo yang jelas.
@@ -12,4 +12,15 @@ Arsitektur: fungsi kalibrasi murni dan UI pada public/app.js, tanpa dependensi b
 
 Fokus review: layar sempit tidak memampatkan ukuran; nilai nonfinite ditolak; stale callback/input tidak mengisi sesi; penghitungan kegagalan tidak terhapus oleh Reset; status kalibrasi tidak menyiratkan hasil klinis. Pengukuran dengan penggaris fisik dan eksekusi browser tetap bukti terpisah.
 
-Verifikasi: npm test dan persiapan fixture lulus. Chrome lokal gagal start dengan exit 2147483651. Eksekusi DOM terbaru di CI dan pencocokan penggaris fisik masih tertunda, bukan dianggap PASS. Review kode menemukan tombol perubahan layar belum tersedia saat trial; sudah ditambahkan pada sesi terkalibrasi beserta skenario pemulihan.
+## Uji fisik v0.19.0
+
+**BELUM DIUJI.** Salin [templat CSV](calibration-log-template.csv) ke luar repositori. Isi satu baris per percobaan. Pakai alias perangkat tanpa nomor seri, identitas peserta, atau data kesehatan. Biarkan kolom yang tidak tersedia kosong. Jangan mengganti data yang hilang dengan nol.
+
+1. Catat browser, layar, skala sistem, zoom awal, dan orientasi. Pilih mode sebelum membuka penggaris. Siapkan penggaris fisik dengan skala milimeter.
+2. Sejajarkan pusat tanda kiri dengan angka nol. Atur jarak antarpusat ke 10 cm. Ulangi dari panjang awal berbeda. Bila tidak muat, catat kendala dan gunakan layar lebih besar.
+3. Minta penguji kedua membaca garis horizontal dan vertikal secara bergantian. Masukkan bacaan aktual. Catat juga percobaan yang ditolak. Galat bertanda tiap sumbu adalah bacaan dalam mm dikurangi 50 mm. Jangan mengubah bacaan agar diterima.
+4. Setelah berhasil, salin panjang CSS, selisih relatif, dan skala dari catatan layar. Bandingkan dengan ringkasan dan unduhan TXT. Tidak ada riwayat otomatis antarperangkat.
+5. Uji perubahan zoom, orientasi, layar penuh, dan perpindahan monitor satu per satu sebelum sesi berakhir. Catat apakah aplikasi membatalkan kalibrasi dan meminta ulang persiapan. Bila monitor berubah tanpa sinyal browser, gunakan tombol perubahan tampilan manual.
+6. Ulangi pada beberapa layar dan pengaturan zoom. Bandingkan hasil pengulangan pada kondisi yang sama dan galat tiap sumbu antarperangkat. Skala piksel CSS/mm dapat berbeda antarperangkat.
+
+Toleransi saat ini berasal dari [protokol rekayasa](protocol-and-calibration.md). Hasil otomatis tercatat di [verifikasi](verification.md). Pengujian ini tidak menetapkan ketajaman penglihatan.

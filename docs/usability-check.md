@@ -1,4 +1,4 @@
-# Uji penerimaan dan penggunaan MataCheck v0.18.0
+# Uji penerimaan dan penggunaan MataCheck v0.19.0
 
 Panduan ini mengikuti [status PRD](prd-status.md), terutama FR-03 sampai FR-07 dan FR-09/10. Semua hasil adalah penerimaan prototipe, bukan pengukuran ketajaman, diagnosis, resep, atau validasi klinis. Angka kalibrasi di bawah sudah ada pada aplikasi dan hanya merupakan toleransi rekayasa.
 
@@ -90,7 +90,7 @@ Ulangi pada ringkasan A1a, A1b, A2a, dan A2b (FR-09).
 Ini pengujian fisik oleh pengguna (FR-03/04/06); screenshot atau CI tidak membuktikan milimeter sebenarnya.
 
 1. Mulai sesi baru. Pilih mode, buka kalibrasi, dan cocokkan jarak pusat kedua tanda dengan **100 mm (10 cm)** penggaris. Ukur dari angka 0, jangan menekan panel. Pilih **Sesuai penggaris**, lalu lakukan pencocokan kedua secara independen.
-2. Ukur garis verifikasi horizontal dan vertikal. Masukkan angka yang benar-benar terbaca dalam mm, lalu **Periksa ukuran**. Catat kedua pembacaan dan galat masing-masing terhadap 50 mm, termasuk jika ditolak. Jangan memasukkan 50 hanya agar lulus.
+2. Ukur garis horizontal dan masukkan hasilnya dalam mm. Pilih **Ukur garis vertikal**, ukur garis kedua, masukkan hasilnya, lalu pilih **Periksa ukuran**. Gunakan [salinan lembar uji](calibration-log-template.csv). Catat kedua pembacaan dan galat masing-masing terhadap 50 mm, termasuk jika ditolak. Jangan memasukkan 50 hanya agar lulus.
 3. Setelah berhasil, kembali ke Persiapan. Pilih **Tambahkan catatan jarak**. Ukur dari bidang layar pada posisi simbol ke posisi mata memakai meteran. Masukkan hasil aktual dalam cm, tanpa target jarak klinis. Centang ketiga konfirmasi hanya jika benar, lalu simpan. Bila alat jawab tidak dapat digunakan tanpa maju, gunakan pendamping atau tandai TERHALANG.
 4. Selesaikan latihan dan kanan (3 respons), tetapi jangan selesaikan kiri. Ubah zoom browser atau ukuran jendela satu kali. Catat jenis perubahan dan nilai sebelum/sesudah; tunggu perubahan terdeteksi.
 5. Periksa kalibrasi perlu diulang, jarak dikosongkan, respons kedua mata dibuang, dan kesiapan/latihan perlu diulang. Cocokkan ulang pada tampilan baru, ukur/simpan jarak lagi, ulangi latihan dan kedua mata. Periksa ringkasan hanya memuat respons baru serta alasan pengulangan tampilan/kalibrasi.

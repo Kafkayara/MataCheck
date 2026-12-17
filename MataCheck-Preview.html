@@ -1259,6 +1259,68 @@
     padding: 6px 10px;
   }
 }
+
+/* Ruler geometry must stay at its CSS size, even in narrow viewports. */
+#mata .cal-area {
+  background: white;
+  border: 1px solid var(--mc-control);
+  border-radius: 6px;
+  padding: 14px 0;
+  margin: 16px 0;
+}
+#mata .cal-area h2 {
+  font-size: 17px;
+  margin: 0 12px 14px;
+  text-align: center;
+}
+#mata .cal-line {
+  margin: 10px auto;
+  stroke: #182e26;
+}
+#mata #cal-width {
+  display: block;
+  min-height: 44px;
+  margin: 0;
+  accent-color: #235844;
+}
+#mata #cal-message:not(:empty),
+#mata .cal-result {
+  background: #e3eddf;
+  border-left: 4px solid #39705a;
+  padding: 14px 18px;
+  margin: 18px 0;
+}
+#mata #cal-fit {
+  margin: 12px 0;
+}
+#mata #cal-message:focus {
+  outline: 2px solid var(--mc-focus);
+  outline-offset: 3px;
+}
+#mata .cal-result p {
+  margin-bottom: 0;
+}
+#mata .cal-result h2 {
+  margin-top: 0;
+}
+#mata #cal-x,
+#mata #cal-y {
+  min-height: 48px;
+  border-radius: 5px;
+}
+@media screen and (max-width: 520px) {
+  #mata .cal-adjust.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  #mata .cal-adjust button {
+    padding: 8px;
+  }
+  #mata #cal-reset {
+    grid-column: 1 / -1;
+  }
+}
 </style>
 
 
@@ -1371,6 +1433,7 @@ function newCalibration() {
     status: 'pending',
     stage: 'match1',
     first: null,
+    second: null,
     scale: null,
     width: 300,
     failures: 0,
@@ -1382,6 +1445,7 @@ function failCalibration(c) {
   c.verification = null;
   c.failures++;
   c.first = null;
+  c.second = null;
   c.scale = null;
   c.stage = 'match1';
   c.width = 300;
@@ -1406,10 +1470,11 @@ function recordMatch(c, pixels) {
     return;
   }
   const average = (c.first + pixels) / 2;
-  if (Math.abs(c.first - pixels) / average > 0.02) {
+  if (!Number.isFinite(average) || Math.abs(c.first - pixels) / average > 0.02) {
     failCalibration(c);
     return;
   }
+  c.second = pixels;
   c.scale = average / 100;
   c.stage = 'verify';
   c.message = 'Ukur kedua garis verifikasi dengan penggaris.';
@@ -1436,6 +1501,25 @@ function verifyCalibration(c, x, y) {
   c.message = 'Ukuran layar sudah dicocokkan dengan penggaris.';
   return true;
 }
+function calibrationMetrics(c) {
+  if (c?.status !== 'valid' || ![c.first, c.second, c.scale].every((n) => Number.isFinite(n) && n > 0))
+    return '';
+  const mean = (c.first + c.second) / 2;
+  const difference = Math.abs(c.first - c.second) / mean;
+  if (difference > 0.02 || mean / 100 !== c.scale) return '';
+  const format = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 4 });
+  return (
+    ' Dua pencocokan 100 mm: ' +
+    format(c.first) +
+    ' dan ' +
+    format(c.second) +
+    ' piksel CSS. Selisih relatif: ' +
+    format(difference * 100) +
+    '%. Skala rata-rata: ' +
+    format(c.scale) +
+    ' piksel CSS/mm.'
+  );
+}
 function calibrationEvidence(c) {
   const v = c?.verification;
   if (
@@ -1449,7 +1533,8 @@ function calibrationEvidence(c) {
     String(v.horizontalMm).replace('.', ',') +
     ' mm; vertikal ' +
     String(v.verticalMm).replace('.', ',') +
-    ' mm. Acuan garis verifikasi 50 mm (rekayasa). Bukan pengukuran otomatis atau validasi klinis.'
+    ' mm. Acuan garis verifikasi 50 mm (rekayasa). Bukan pengukuran otomatis atau validasi klinis.' +
+    calibrationMetrics(c)
   );
 }
 // CALIBRATION MODEL END
@@ -1879,6 +1964,73 @@ function reportView({
     </div>`;
 }
 
+// Calibration is an engineering check. Keep the reference readings hidden until both axes are submitted.
+function calibrationLine(length, vertical = false) {
+  const end = length + 6;
+  const path = vertical
+    ? `M12 6V${end}M4 6H20M4 ${end}H20`
+    : `M6 12H${end}M6 4V20M${end} 4V20`;
+  return `<svg class="cal-line" width="${vertical ? 24 : length + 12}" height="${vertical ? length + 12 : 24}"
+    aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function calibrationView(c) {
+  const matching = c.status === 'pending' && c.stage !== 'verify';
+  let controls = '';
+  if (matching) {
+    controls = `
+      <h2>Pencocokan ${c.stage === 'match1' ? 1 : 2} dari 2</h2>
+      <p id="cal-guide">Sejajarkan angka <strong>0</strong> pada penggaris dengan pusat tanda kiri.
+        Atur garis sampai pusat tanda kanan tepat di <strong>10 cm</strong>. Jangan tekan layar.</p>
+      <div class="cal-area" id="cal-area">${calibrationLine(c.width)}</div>
+      <label for="cal-width">Panjang garis</label>
+      <input id="cal-width" type="range" min="100" max="900" step="0.1" value="${c.width}" aria-describedby="cal-guide cal-fit">
+      <div class="actions cal-adjust">
+        <button data-cal-adjust="-1">Lebih pendek</button>
+        <button data-cal-adjust="1">Lebih panjang</button>
+        <button id="cal-reset">Reset garis</button>
+      </div>
+      <p id="cal-fit" class="helper" role="status"></p>
+      <button id="cal-match" class="primary" aria-describedby="cal-fit">Sesuai penggaris</button>`;
+  } else if (c.status === 'pending') {
+    controls = `
+      <p id="cal-guide">Ukur dari pusat tanda pertama ke pusat tanda kedua. Masukkan angka yang terbaca dalam milimeter, tanpa satuan.</p>
+      <div id="cal-area" class="cal-area">
+        <div id="axis-x"><h2>1 dari 2 · Horizontal</h2>${calibrationLine(c.scale * 50)}</div>
+        <div id="axis-y" hidden><h2>2 dari 2 · Vertikal</h2>${calibrationLine(c.scale * 50, true)}</div>
+      </div>
+      <p id="cal-fit" class="helper" role="status"></p>
+      <div id="reading-x">
+        <label for="cal-x">Garis horizontal (mm)</label>
+        <input id="cal-x" type="text" inputmode="decimal" autocomplete="off" aria-describedby="cal-guide cal-fit">
+        <button id="cal-next-axis" class="primary">Ukur garis vertikal</button>
+      </div>
+      <div id="reading-y" hidden>
+        <label for="cal-y">Garis vertikal (mm)</label>
+        <input id="cal-y" type="text" inputmode="decimal" autocomplete="off" aria-describedby="cal-guide cal-fit">
+        <div class="actions"><button id="cal-prev-axis">Kembali ke horizontal</button>
+        <button id="cal-verify" class="primary">Periksa ukuran</button></div>
+      </div>`;
+  } else if (c.status === 'valid') {
+    controls = `
+      <section class="cal-result" aria-labelledby="cal-record">
+        <h2 id="cal-record">Catatan penggaris</h2>
+        <p>${calibrationEvidence(c)}</p>
+        <p>Ukuran ini belum digunakan untuk mengatur simbol demo. Ulangi pencocokan jika berpindah monitor atau mengubah zoom.</p>
+      </section>
+      <button class="primary" data-go="2">Kembali ke persiapan</button>`;
+  } else if (c.status === 'stale') {
+    controls = '<button id="cal-retry" class="primary">Cocokkan ulang</button>';
+  }
+  return `<h1 tabindex="-1">Cocokkan ukuran layar</h1>
+    <p>Gunakan penggaris fisik. Pertahankan layar, orientasi, dan zoom yang sama.</p>
+    <p id="cal-message" role="status" tabindex="-1">${c.message}</p>
+    ${controls}
+    <p class="helper">Percobaan yang belum sesuai: ${c.failures} dari 3. Ini uji persiapan layar, bukan pemeriksaan mata.</p>
+    <div class="actions"><button id="cal-skip">Lanjut demo tanpa kalibrasi</button>
+    <button id="cal-screen-change">Saya memindahkan layar / mengubah tampilan</button></div>`;
+}
+
 ;
 (() => {
   const root = document.getElementById('mata'),
@@ -1923,7 +2075,7 @@ function reportView({
   // PROGRESS END
 
   // SESSION METADATA START
-  const APP_VERSION = '0.18.0';
+  const APP_VERSION = '0.19.0';
   function formatSessionTime(iso) {
     if (!iso || !Number.isFinite(Date.parse(iso))) return 'Tidak tercatat';
     return new Date(iso).toLocaleString('id-ID', {
@@ -2093,6 +2245,7 @@ function reportView({
     return `<section class="cal-summary">${intro}<p>Ukur dengan meteran dari bidang layar pada posisi simbol ke posisi mata, bukan ke keyboard atau tepi meja. Tandai posisi duduk. Aplikasi belum menetapkan jarak tes; catatan ini belum digunakan untuk mengukur penglihatan.</p><label for="distance-cm">Jarak yang diukur (cm)</label><input id="distance-cm" type="text" inputmode="decimal" autocomplete="off" aria-describedby="distance-error"><label class="check"><input id="distance-measured" type="checkbox">Saya mengukur jarak dengan meteran fisik.</label><label class="check"><input id="distance-stable" type="checkbox">Layar dan posisi duduk stabil.</label><label class="check"><input id="distance-input" type="checkbox">${solo() ? 'Saya dapat menjawab dari posisi ini tanpa maju ke laptop, misalnya dengan keyboard nirkabel.' : 'Pendamping dapat memasukkan jawaban sementara peserta tetap di posisi ukur.'}</label><p id="distance-error" role="alert"></p><div class="actions"><button id="distance-save">Simpan catatan jarak</button><button id="distance-skip">Lanjut tanpa catatan jarak</button></div></section>`;
   }
 
+  // DISPLAY SNAPSHOT START
   function displaySnapshot() {
     return JSON.stringify([
       innerWidth,
@@ -2101,10 +2254,14 @@ function reportView({
       window.visualViewport?.scale ?? 1,
       screen.width,
       screen.height,
+      screen.availWidth,
+      screen.availHeight,
       screen.orientation?.type ?? '',
+      screen.orientation?.angle ?? null,
       !!document.fullscreenElement,
     ]);
   }
+  // DISPLAY SNAPSHOT END
   function calibrationLabel() {
     const status = formState.calibration?.status;
     return status === 'valid'
@@ -2117,32 +2274,34 @@ function reportView({
             ? 'Belum berhasil setelah tiga percobaan'
             : 'Tidak digunakan — sesi demo';
   }
-  function calibrationLine(length, vertical = false) {
-    return `<svg class="cal-line ${vertical ? 'vertical' : ''}" width="${vertical ? 24 : length + 12}" height="${vertical ? length + 12 : 24}" aria-hidden="true"><path d="${vertical ? `M12 6V${length + 6}M4 6H20M4 ${length + 6}H20` : `M6 12H${length + 6}M6 4V20M${length + 6} 4V20`}"/></svg>`;
-  }
-  function calibrationView() {
-    const c = formState.calibration;
-    let controls = '';
-    if (c.status === 'pending' && c.stage !== 'verify')
-      controls = `<p>Pencocokan ${c.stage === 'match1' ? '1' : '2'} dari 2. Samakan jarak antara pusat kedua tanda dengan <strong>10 cm</strong> pada penggaris fisik. Ukur dari angka 0, bukan tepi penggaris. Dekatkan tanpa menekan layar.</p><div class="cal-area" id="cal-area">${calibrationLine(c.width)}</div><label for="cal-width">Panjang garis</label><input id="cal-width" type="range" min="100" max="900" step="0.1" value="${c.width}"><div class="actions"><button data-cal-adjust="-1">Lebih pendek</button><button data-cal-adjust="1">Lebih panjang</button><button id="cal-reset">Reset garis</button></div><p id="cal-fit" class="helper"></p><button id="cal-match" class="primary">Sesuai penggaris</button>`;
-    if (c.status === 'pending' && c.stage === 'verify')
-      controls = `<p>Ukur jarak antara pusat tanda pada kedua garis berikut. Masukkan ukuran yang benar-benar terbaca, dalam milimeter.</p><div class="cal-area" id="cal-area">${calibrationLine(c.scale * 50)}${calibrationLine(c.scale * 50, true)}</div><label for="cal-x">Garis horizontal (mm)</label><input id="cal-x" type="text" inputmode="decimal" autocomplete="off"><label for="cal-y">Garis vertikal (mm)</label><input id="cal-y" type="text" inputmode="decimal" autocomplete="off"><p id="cal-fit" class="helper"></p><button id="cal-verify" class="primary">Periksa ukuran</button>`;
-    if (c.status === 'valid')
-      controls =
-        '<p>Kalibrasi ini hanya mencocokkan ukuran layar. Demo berikutnya belum menggunakan ukuran ini untuk mengukur penglihatan.</p><button class="primary" data-go="2">Kembali ke persiapan</button>';
-    if (c.status === 'stale')
-      controls = '<button id="cal-retry" class="primary">Cocokkan ulang</button>';
-    return `<h1 tabindex="-1">Cocokkan ukuran layar.</h1><p>Siapkan penggaris fisik. Tetap gunakan layar dan zoom yang sama setelah pencocokan.</p><p id="cal-message" role="status">${c.message}</p>${controls}<p class="helper">Percobaan yang belum sesuai: ${c.failures} dari 3. Ini uji persiapan layar, bukan pemeriksaan mata.</p><div class="actions"><button id="cal-skip">Lanjut demo tanpa kalibrasi</button><button id="cal-screen-change">Saya memindahkan layar / mengubah tampilan</button></div>`;
-  }
   function fitCalibration() {
     const area = main.querySelector('#cal-area');
     if (!area) return;
-    const fits = area.scrollWidth <= area.clientWidth;
-    const button = main.querySelector('#cal-match,#cal-verify');
-    if (button) button.disabled = !fits;
-    main.querySelector('#cal-fit').textContent = fits
+    const vertical = !!main.querySelector('#axis-y:not([hidden])');
+    const line = area.querySelector(vertical ? '#axis-y svg' : '#axis-x svg, :scope > svg');
+    const rect = line.getBoundingClientRect();
+    const fits =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.width <= area.clientWidth &&
+      (!vertical || rect.height <= innerHeight);
+    const button = main.querySelector(vertical ? '#cal-verify' : '#cal-match,#cal-next-axis');
+    button.disabled = !fits;
+    const hint = main.querySelector('#cal-fit');
+    const message = fits
       ? 'Pastikan kedua tanda terlihat utuh.'
-      : 'Garis tidak muat. Pendekkan jika masih sesuai penggaris, atau gunakan layar lebih besar. Jangan mengubah zoom setelah pencocokan.';
+      : 'Garis tidak muat. Gunakan layar lebih besar atau lanjut tanpa kalibrasi. Jangan memendekkan garis hanya agar muat.';
+    if (hint.textContent !== message) hint.textContent = message;
+    return fits;
+  }
+  function showRulerAxis(vertical) {
+    for (const prefix of ['axis', 'reading']) {
+      main.querySelector('#' + prefix + '-x').hidden = vertical;
+      main.querySelector('#' + prefix + '-y').hidden = !vertical;
+    }
+    fitCalibration();
+    main.querySelector('#cal-area').scrollIntoView({ block: 'nearest' });
+    main.querySelector(vertical ? '#cal-y' : '#cal-x').focus();
   }
   // INVALIDATE START
   function invalidateCalibration() {
@@ -2154,6 +2313,7 @@ function reportView({
     c.verification = null;
     c.scale = null;
     c.first = null;
+    c.second = null;
     c.snapshot = null;
     c.message =
       'Tampilan berubah. Cocokkan ulang ukuran layar sebelum melanjutkan, atau pilih demo tanpa kalibrasi.';
@@ -2211,7 +2371,7 @@ function reportView({
   function render() {
     root.dataset.screen = String(page);
     root.querySelector('#clear-session').hidden = page === PageId.HOME && !formState.completedAt;
-    if (page === PageId.CALIBRATION) main.innerHTML = calibrationView();
+    if (page === PageId.CALIBRATION) main.innerHTML = calibrationView(formState.calibration);
     if (page === PageId.HOME) main.innerHTML = homeView(action);
     if (page === PageId.SCREENING) main.innerHTML = screeningView(action);
     if (page === PageId.SETUP)
@@ -2450,7 +2610,9 @@ function reportView({
     formState.qualityResets = { display: 0, position: 0, correction: 0 };
     formState.distance = null;
     formState.distanceEditing = false;
-    formState.calibration = null;
+    // A mode change clears the scale but cannot renew the session's attempt budget.
+    const failures = formState.calibration?.failures ?? 0;
+    formState.calibration = failures ? { status: 'skipped', failures } : null;
     formState.setup = [false, false];
     clearProgress();
     render();
@@ -2754,7 +2916,7 @@ function reportView({
   });
 
   root.addEventListener('input', (e) => {
-    if (e.target.id === 'cal-width') {
+    if (page === PageId.CALIBRATION && e.target.id === 'cal-width' && main.contains(e.target)) {
       const c = formState.calibration;
       if (c?.status !== 'pending') return;
       c.width = Number(e.target.value);
@@ -2786,12 +2948,18 @@ function reportView({
       invalidateCalibration();
       return;
     }
-    if (page !== PageId.CALIBRATION) return;
+    if (page !== PageId.CALIBRATION || !main.contains(b)) return;
+    if (b.id === 'cal-next-axis' || b.id === 'cal-prev-axis') {
+      if (b.id === 'cal-next-axis' && !fitCalibration()) return;
+      showRulerAxis(b.id === 'cal-next-axis');
+      return;
+    }
     if (b.id === 'cal-skip') {
       c.status = 'skipped';
       c.verification = null;
       c.scale = null;
       c.first = null;
+      c.second = null;
       c.snapshot = null;
       go(PageId.SETUP);
       return;
@@ -2801,10 +2969,22 @@ function reportView({
       formState.calibration = newCalibration();
       formState.calibration.failures = failures;
     }
-    if (b.id === 'cal-reset' && c.status === 'pending') c.width = c.stage === 'match2' ? 240 : 300;
-    if (b.dataset.calAdjust && c.status === 'pending')
-      c.width = Math.max(100, Math.min(900, c.width + Number(b.dataset.calAdjust)));
+    if (b.id === 'cal-reset' || b.dataset.calAdjust) {
+      const slider = main.querySelector('#cal-width');
+      if (!slider) return;
+      slider.value =
+        b.id === 'cal-reset'
+          ? c.stage === 'match2'
+            ? c.first > 300
+              ? 240
+              : 360
+            : 300
+          : Number(slider.value) + Number(b.dataset.calAdjust);
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     if (b.id === 'cal-match' && c.status === 'pending') {
+      if (!fitCalibration()) return;
       const box = main.querySelector('.cal-line').getBoundingClientRect();
       if (c.snapshot && c.snapshot !== displaySnapshot()) {
         invalidateCalibration();
@@ -2814,6 +2994,7 @@ function reportView({
       recordMatch(c, box.width - 12);
     }
     if (b.id === 'cal-verify' && c.status === 'pending') {
+      if (main.querySelector('#axis-y').hidden || !fitCalibration()) return;
       if (c.snapshot !== displaySnapshot()) {
         invalidateCalibration();
         return;
@@ -2823,10 +3004,11 @@ function reportView({
     }
     render();
     fitCalibration();
-    main.querySelector('#cal-width,#cal-x,[data-go="2"],#cal-skip')?.focus();
+    main.querySelector('#cal-message')?.focus();
   });
   for (const event of ['resize', 'orientationchange']) window.addEventListener(event, checkCalibration);
   window.visualViewport?.addEventListener('resize', checkCalibration);
+  screen.orientation?.addEventListener?.('change', checkCalibration);
   document.addEventListener('fullscreenchange', checkCalibration);
   window.addEventListener('focus', restoreSessionFocus);
   window.addEventListener('pageshow', (e) => {
